@@ -1,379 +1,231 @@
-# AgriChain — offline-first agri supply chain
+# CircuLoop — one local circular-economy ecosystem
 
-v3: one ledger main node orders independently signed messages. Phones sign LISTING, ORDER, BIND and box messages offline; the same signed bytes travel over Wi-Fi, Bluetooth, LoRa or GSM SMS until any gateway reaches the ledger. The ledger assigns seq numbers, signs RECEIPTs, NOTICEs and price tables, and gateways push them back out. There are no per-actor hash chains, so there are no forks or contiguity problems over SMS or LoRa.
+CircuLoop connects waste generators, collectors, repairers, recyclers, remanufacturers and municipal facilities on one offline-first ledger. Every reusable material or recoverable waste lot is signed on the phone, hash-chained, and carried over Nearby, SMS or the internet until any online phone syncs it to the ledger. A QR on the lot opens its **material passport** for the next processor.
 
-The v2 `/events` ledger API, per-actor chains and legacy Android `mesh/` screens are removed. Batch, box, barter, market and relay screens now originate signed v3 messages through `RelayRuntime` and use any available radio to reach the ledger.
+The problem: reusable materials and recoverable waste rarely reach their highest-value use because the actors operate in disconnected systems. CircuLoop closes the gap with discovery and matching, a pickup workflow, highest-value routing, and proof of where each kilogram went.
+
+One token = **1 kg** of recoverable material. `TRANSFER` carries the buyback price in paise per kg. The architecture is the proven AgriChain v2 mechanics — hash-chained signed ledger, offline SQLite outbox, Nearby + SMS relay, QR provenance, transport box — newly detached as **CircuLoop** with no AgriChain data or compatibility.
+
+This branch (`task-T1-detach-rename`) starts from the v2-era code line that matches these mechanics (tag `v0.3`) and is the CircuLoop starting point. The later v3 ledger-orderer line remains on the original `agri-chain` `main`; it is not part of this product. T1 froze the contract and renamed the product surface; T2–T7 implement the new domain in code.
 
 ## Task board
 
 Status: `open` / `claimed` / `done` / `blocked`. Claim one task at a time. Read Contracts before coding.
-Branch: `task-<ID>-<name>`. `APP` below = `android/app/src/main/java/com/agrichain`. Do not edit files listed under another task.
-Audit round 2 reuses IDs T15-T24; the pre-audit T15/T16 work (laptop runner, auto-detect) is complete in git history and in the Inbox below.
+Branch: `task-<ID>-<name>`. `APP` below = `android/app/src/main/java/com/circuloop`. Do not edit files listed under another task.
 
 | ID | Task | Status | Claimed by | Branch | Touches (files/folders) | Depends on |
 |----|------|--------|------------|--------|-------------------------|------------|
-| T1 | Repo skeleton + contracts | done | charan | task-T1-charan | README.md, android/ | — |
-| T2 | QR batch register, generate and scan | done | charan | task-T2-charan | APP/qr/, APP/batch/, APP/core/, android/app/src/test/, android/app/build.gradle.kts, android/app/src/main/AndroidManifest.xml, android/app/src/main/res/layout/activity_{register_batch,batch_qr,scan}.xml | T1 |
-| T3 | Minimal UI shell (farmer / buyer) | done | charan | task-T3-charan | APP/ui/, APP/MainActivity.kt, android/app/src/main/res/layout/, android/app/src/main/AndroidManifest.xml | T1 |
-| T4 | Ledger node: hash-chained log + REST API | done | charan | task-T4-charan | ledger/ | T1 |
-| T5 | Token mint/transfer + price from trades | done | charan | task-T5-charan | ledger/tokens.py, ledger/app.py, ledger/db.py, ledger/tests/, README.md | T4 |
-| T6 | Box app: GPS logging + event signing | done | Laasya | task-T6-laasya | APP/box/, APP/MainActivity.kt, android/app/src/main/AndroidManifest.xml, android/app/src/main/res/layout/activity_{box,main}.xml | T1, T4 |
-| T7 | Box app: tamper triggers | done | Laasya | task-T7-laasya | APP/box/, android/app/src/main/res/layout/activity_box.xml | T6 |
-| T8 | Buyer history view (route, tamper flags) | done | charan | task-T8-charan | APP/buyer/, APP/net/, APP/ui/BuyerActivity.kt, APP/qr/ScanActivity.kt, android/app/src/main/res/layout/activity_{buyer,buyer_history}.xml, android/app/src/main/res/values/colors.xml, android/app/src/test/java/com/agrichain/buyer/, android/app/src/main/AndroidManifest.xml | T2, T3, T4 |
-| T9 | Mandi prices: API, cache, chart | done | Laasya | task-T9-laasya | ledger/prices.py, ledger/app.py, ledger/tests/test_prices.py, APP/prices/, APP/MainActivity.kt, android/app/src/main/res/layout/activity_{main,prices}.xml, android/app/src/main/AndroidManifest.xml | T4 |
-| T10 | Barter: offer / accept / swap | done | charan | task-T10-charan | ledger/barter.py, ledger/app.py, ledger/tests/, APP/barter/, APP/ui/FarmerActivity.kt, android/app/src/main/res/layout/activity_{farmer,barter}.xml, android/app/src/main/AndroidManifest.xml, README.md | T4, T5 |
-| T11 | Offline SQLite queue + sync | done | charan | task-T11-charan | APP/data/, APP/MainActivity.kt, android/app/src/main/res/layout/activity_{main,sync}.xml, android/app/src/main/AndroidManifest.xml, android/app/src/test/java/com/agrichain/data/, README.md | T2, T4 |
-| T12 | Mesh relay (Nearby Connections) | done | charan | task-T12-charan | APP/mesh/, android/app/build.gradle.kts, APP/MainActivity.kt, android/app/src/main/res/layout/activity_{main,mesh}.xml, android/app/src/main/AndroidManifest.xml, android/app/src/test/java/com/agrichain/mesh/, README.md | T11 |
-| T13 | Demo script + polish | done | charan | task-T13-charan | demo/, README.md | all |
-| T14 | SMS radio leg + relay v2 (replaces T12 scope) | done | charan | task-T14-charan | APP/mesh/, APP/data/, APP/MainActivity.kt, android/app/src/main/res/layout/activity_{main,mesh,sync}.xml, android/app/src/main/AndroidManifest.xml, android/app/src/test/java/com/agrichain/mesh/, README.md | T11, T12 |
-| T15 | Contract v2: per-actor chains, BIND, permissions, admin token, pagination (docs only) | done | Laasya | task-T15-laasya | README.md | — |
-| T16 | Device readiness: permissions, box foreground service, SMS default SIM, scripts/dev.sh | done | charan | task-T16-device-readiness-charan | APP/box/, APP/mesh/, APP/core/Permissions.kt, APP/MainActivity.kt, android/app/src/main/AndroidManifest.xml, android/app/src/main/res/layout/activity_{main,box,mesh}.xml, android/app/src/main/res/drawable/, android/app/build.gradle.kts, scripts/dev.sh, README.md | — |
-| T17 | Canonical JSON vectors + on-device parity | done | Laasya | task-T17-laasya | contracts/, ledger/crypto.py, ledger/tests/, APP/core/CanonicalJson.kt, android/app/src/test/, android/app/build.gradle.kts | — |
-| T18 | Remove mandi, add token price (median20) | done | Laasya | task-T18-laasya | ledger/prices.py, ledger/app.py, ledger/tokens.py, ledger/validation.py, ledger/tests/, APP/prices/, APP/buyer/, APP/mesh/HttpLedgerGateway.kt, layouts, manifest, demo/seed.py, ledger/web/, README.md | - |
-| T19 | Ledger v2: chains, permissions, BIND, admin token, pagination, verify | done | Laasya | task-T19-laasya | ledger/, demo/seed.py, tools/ledger.sh | T15 |
-| T20 | Android v2: per-chain writer, BIND UI, admin token, tamper traceHead, sync planner | done | bhashith | main (6700e20) | APP/core/, APP/box/, APP/data/, APP/batch/, APP/buyer/, APP/ui/, tests | T15, T19 |
-| T21 | SMS hardening: ACK rules, dedupe, binary v3 | done | bhashith | main (6700e20) | APP/mesh/, android/app/src/test/java/com/agrichain/mesh/ | T15 |
-| T22 | Tamper upgrades: movement gating, heartbeat gaps, mock warnings | done | charan | task-T22-charan | APP/box/, ledger/, APP/buyer/, tests | T19, T20 |
-| T23 | Anchoring + mirror node | done | Laasya | task-T23-laasya | ledger/anchor.py, ledger/mirror.py, ledger/app.py, ledger/db.py, ledger/tests/, README.md | T19 |
-| T24 | Docs + demo + final device pass | done | charan | task-T22-charan | README.md, demo/, scripts/ | all |
-| T25 | Meshtastic LoRa transport | done | charan | task-T25-charan | android/app/src/main/java/com/agrichain/mesh/MeshtasticCodec.kt, android/app/src/main/java/com/agrichain/mesh/MeshtasticTransport.kt, android/app/src/test/java/com/agrichain/mesh/MeshtasticCodecTest.kt, AndroidManifest.xml | T14, T21 |
-| T26 | BLE chat mesh in the relay screen | done | charan | task-T26-ble-mesh | APP/MainActivity.kt, APP/mesh/BleMeshCodec.kt, APP/mesh/BleMeshTransport.kt, APP/mesh/MeshEnvelope.kt, APP/mesh/RelayEngine.kt, APP/mesh/MeshRuntime.kt, APP/mesh/Transport.kt, APP/data/ChatStore.kt, APP/core/Permissions.kt, android/app/src/main/res/layout/activity_main.xml, android/app/src/main/AndroidManifest.xml, android/app/src/test/java/com/agrichain/mesh/, README.md | T14, T21 |
-| T27 | Public web viewer + deploy | done | charan | task-T27-webapp-charan | webapp/, deploy/, README.md | T18, T19 |
-| T28 | Combined relay: Wi-Fi/BLE chat, usernames, halo feed | done | charan | task-T28-combined-relay | APP/mesh/, APP/core/Permissions.kt, APP/MainActivity.kt, android/app/src/main/res/layout/activity_{main,mesh}.xml, android/app/src/main/AndroidManifest.xml, APP/src/test/java/com/agrichain/mesh/, docs/RELAY-BACKENDS.md, README.md | T26 |
-| T29 | P0 v3 align: gap doc, board, v2 superseded | done | charan | task-T29-v3-align | README.md, docs/GAP.md, contracts/contract-v2.md | — |
-| T30 | P1 v3 spec + binary codec + vectors | done | charan | task-T30-v3-codec | contracts/MESSAGE_SPEC.md, contracts/{crops,regions,price_bounds,vectors}.json, contracts/event-vectors.json, contracts/ref/, APP/relay/, android/app/src/test/java/com/agrichain/relay/ | T29 |
-| T31 | P2 ledger v3 core: actors, ingest, receipts, chain, checkpoint, explorer | done | charan | task-T31-v3-ledger-core | ledger/v3_codec.py, ledger/v3_db.py, ledger/v3_ledger.py, ledger/v3_api.py, ledger/app.py, ledger/tests/test_v3_ledger.py, ledger/tests/conftest.py, contracts/MESSAGE_SPEC.md, README.md, .gitignore | T30 |
-| T32 | P3 ledger v3 market, orders, trades, prices, outbox | done | charan | task-T32-v3-market-e2e | ledger/v3_db.py, ledger/v3_ledger.py, ledger/v3_api.py, ledger/tests/test_v3_market.py, tools/e2e.py, README.md | T31 |
-| T33 | P4 relay core + JVM simulator | done | charan | task-T33-relay-core | APP/relay/, android/app/src/test/java/com/agrichain/relay/, android/app/build.gradle.kts, README.md | T30 |
-| T34 | P5 Android relay service, Wi-Fi transport, gateway loop, screens | done | charan | task-T34-android-relay | APP/relay/, APP/MainActivity.kt, AndroidManifest.xml, layouts, README.md | T31, T33 |
-| T35 | P6 SMS transport + SMS gateway + text commands | done | charan | task-T35-sms | APP/relay/, APP/core/Permissions.kt, AndroidManifest.xml, ledger/ | T34 |
-| T36 | P7 Meshtastic LoRa gateway | done | charan | task-T35-sms | gateway/, APP/relay/, AndroidManifest.xml | T34 |
-| T37 | P8 BLE GATT transport | done | charan | task-T35-sms | APP/relay/, AndroidManifest.xml | T34 |
-| T38 | P9 port batch/box/barter; remove /events + mesh/ | done | charan | task-T38-v3-port | APP/relay/, APP/qr/, APP/MainActivity.kt, AndroidManifest.xml, layouts, tests, ledger/, webapp/, contracts/, README.md | T31, T32, T34-T37 |
-| T39 | P10 custodial SMS agent (stretch) | done | charan | task-T35-sms | gateway/, README.md | T35 |
-| T40 | P11 hardening + demo | done | charan | integrate-t41-t42 → main | tools/soak.py, README.md, docs/soak-*.json | all v3 |
-| T41 | Web viewer v2 dashboard shell (keep v3 feeds) | done | charan | task-T41-webapp-v2-look | webapp/static/index.html, webapp/static/styles.css, webapp/tests/test_webapp.py, README.md | T38 |
-| T42 | Dual-radio relay, ledger re-discovery, advisory mandi panel | done | charan | task-T42-two-radios-v07-ui-mandi | APP/relay/, APP/net/LedgerDiscovery.kt, APP/MainActivity.kt, layouts, webapp/mandi.py, webapp/app.py, webapp/static/, ledger/app.py, docs/RELAY-BACKENDS.md, README.md | T38, T41 |
+| T1 | Detach + rename + fresh README and contracts v1 | done | charan | task-T1-detach-rename | README.md, android/, ledger/, tools/, demo/, .gitignore | — |
+| T2 | Actor profiles + `/match` + hierarchy routing + tests | open | — | task-T2-match | ledger/, ledger/tests/, contracts/ | T1 |
+| T3 | LISTING and PICKUP_* events: ledger validation + generator flow in the app | open | — | task-T3-pickup | ledger/, APP/batch/, APP/qr/, APP/data/, APP/ui/, APP/core/, android/app/src/test/, android/app/src/main/res/layout/, android/app/src/main/AndroidManifest.xml | T1, T2 |
+| T4 | INSPECT and PROCESS events + collector and processor screens | open | — | task-T4-process | ledger/, APP/box/, APP/buyer/, APP/mesh/, APP/ui/, APP/data/, APP/core/, android/app/src/test/, android/app/src/main/res/layout/, android/app/src/main/AndroidManifest.xml | T3 |
+| T5 | Impact endpoint + dashboard screen | open | — | task-T5-impact | ledger/impact.py, ledger/app.py, ledger/tests/, APP/impact/, APP/MainActivity.kt, android/app/src/main/res/layout/, android/app/src/main/AndroidManifest.xml, android/app/src/test/ | T4 |
+| T6 | Material rates feed (re-skin of prices) | open | — | task-T6-rates | ledger/prices.py, ledger/app.py, ledger/tests/, APP/prices/, APP/MainActivity.kt, android/app/src/main/res/layout/, android/app/src/main/AndroidManifest.xml, android/app/src/test/, ledger/web/ | T1 |
+| T7 | New demo/seed.py + demo script | open | — | task-T7-demo | demo/, README.md | T2, T3, T4, T5, T6 |
+
+Workflow: claim a task in the Inbox, create `task-<ID>-<name>` from the previous task branch, touch only your listed files, add tests with the change (pytest for `ledger/`, `testDebugUnitTest` for Android), report real command output, and get the task merged before the next dependent task lands. Do not push to `main`; report what to review.
 
 ## Contracts
 
-**v3 wire contract:** `contracts/MESSAGE_SPEC.md` with `crops.json`, `regions.json`, `price_bounds.json`, `vectors.json` and `contracts/ref/codec.py`. Message <= 198 bytes, envelope = ttl || message <= 199 bytes, msgId = first 12 bytes of SHA-256(bytes before signature), money is integer paise/kg, and every field is big-endian. The ledger is the only orderer; clients sign independently.
+**v1, frozen at T1.** Change only with a Decisions log entry and an Inbox notice to everyone affected. Base URL `http://<host>:8000`, JSON UTF-8. Errors: `{"error":"code","detail":"..."}`.
 
-**v2 is removed from the ledger and Android**: `/events`, the per-actor chain modules, their tests, the Android `mesh/` package and its screens are deleted. The web viewer proxies only `/v3` feeds. v3 batch/box/barter flows live in `APP/relay/` and originate signed messages through `RelayRuntime`.
+### Identifiers, units and vocabulary
 
-**Historical v2 details (retained for audit only; not implemented):**
+- `lotId`: UUIDv4. `actorId`: `generator:<uuid>` | `collector:<uuid>` | `processor:<uuid>` | `box:<uuid>`.
+- Roles: **generator** (household, shop, restaurant, office), **collector** (individual, vehicle or bin box), **processor** (recycler, repairer, remanufacturer, municipal facility), **box** (a device identity carried by a collector).
+- Tokens: integer kilograms. **1 token = 1 kg** of recoverable material.
+- `ts`: Unix epoch milliseconds (integer). `lat`/`lon`: decimal-degree strings with exactly 6 decimals, or `null`. No floats anywhere in `data`: integers only (prices in paise, weights in kg, distance in metres, percentages in integer basis points or 0–100).
+- Materials: `pet_plastic`, `cardboard`, `metal_scrap`, `ewaste`, `used_cooking_oil`, `textiles`, `furniture`, `agri_residue`.
+- Condition: `reusable` | `repairable` | `recycle_only`.
+- Hierarchy routes, best first: `reuse > repair > remanufacture > recycle > dispose`.
 
-- IDs: `batchId` UUIDv4; `actorId` `farmer:<uuid>` | `buyer:<uuid>` | `box:<uuid>`. Tokens are integer kg; `ts` is epoch ms; `lat`/`lon` are fixed 6-decimal strings or null; no floats.
-- Event: `{eventId,batchId,type,actorId,ts,lat,lon,data,prevHash,hash,sig}`. Types: `REGISTER | BIND | TRANSFER | GPS | TAMPER | DELIVER | BARTER`. `PRICE` is removed (`400 price_removed`).
-- Chains: one per `(batchId, actorId, stream)`, where `stream` is `trace` for GPS and `main` otherwise; each starts at `prevHash=""`. The server returns `409 prev_mismatch` with the chain head; on conflict, sign a **new** event with the new head and discard the old one.
-- Permissions: `REGISTER` farmer-only; `BIND`/`TRANSFER`/`BARTER` holder-only; `GPS`/`TAMPER` bound-box-only; `DELIVER` bound box or holder. The latest `BIND` authorizes the box for that batch.
-- Canonical bytes: UTF-8 JSON of the 9 signed fields, keys sorted A-Z at every level, `,`/`:` separators, no whitespace. Object keys are ASCII printable; string values are UTF-8 with raw non-ASCII and standard control escapes; integers are signed 64-bit and floats are rejected.
-- `hash` = lowercase SHA-256 hex of the canonical bytes; `sig` = base64 DER ECDSA P-256/SHA-256. `POST /actors` and `/admin/*` require `X-Admin-Token`; events are signature-authorized.
-- Mesh: one signed v3 envelope travels over Wi-Fi NSD/TCP, BLE GATT, SMS (`AM1:` framed) and Meshtastic LoRa (`LM1:` framed). Gateways post whole envelopes to `/v3/messages` and push signed receipts/notices back; TTL, dedupe and send caps are enforced by the relay core. Chat and the v2 `AC1`/`MC1` envelopes are removed. Parity: `contracts/vectors.json` is the Python/Kotlin suite. Details: `docs/RELAY-BACKENDS.md`.
-- Device checks D1-D11 are pending; quote `adb`/`logcat` output before marking one done.
-- v3 tasks use T29-T40 because T26-T28 were already used by the chat-era relay. Phase mapping is in `docs/GAP.md`.
+### Event
+
+```json
+{"eventId":"uuid","lotId":"uuid","type":"REGISTER","actorId":"generator:uuid",
+ "ts":1764000000123,"lat":"17.385044","lon":"78.486671",
+ "data":{"condition":"reusable","material":"pet_plastic","weightKg":100},
+ "prevHash":"<hex>","hash":"<hex>","sig":"<base64>"}
+```
+
+Types: `REGISTER | TRANSFER | GPS | TAMPER | DELIVER | BARTER | PRICE | LISTING | PICKUP_REQUEST | PICKUP_ACCEPT | INSPECT | PROCESS`.
+
+| type | `data` fields |
+|------|---------------|
+| REGISTER | `material` str, `condition` str, `weightKg` int. Genesis only (`prevHash=""`). Mints `weightKg` tokens to `actorId`. |
+| TRANSFER | `toActorId` str, `tokens` int, `pricePerKgPaise` int? Buyback price. Balance must cover it. |
+| LISTING | `material` str, `condition` str, `weightKg` int, `windowStartTs` int, `windowEndTs` int, `note` str?. Subsequent event on the lot chain; top-level `lat`/`lon` is the pickup point. |
+| PICKUP_REQUEST | `listingEventId` str, `collectorId` str, `windowStartTs` int, `windowEndTs` int. |
+| PICKUP_ACCEPT | `requestEventId` str, `etaTs` int. |
+| INSPECT | `condition` str, `weightKg` int, `contaminationPct` int (0–100), `note` str?. Re-grades the lot on arrival. |
+| PROCESS | `route` str, `process` str (`sorted`/`repaired`/`shredded`/`remanufactured`/`composted`/`disposed`), `outputKg` int, `residueKg` int?, `toActorId` str?. |
+| GPS | `accuracyM` int. `lat`/`lon` required. |
+| TAMPER | `kind` str: `movement`/`light`/`proximity`/`geofence`/`contamination`/`hazard`; `detail` str?. |
+| DELIVER | `toActorId` str?, `note` str?. |
+| BARTER | `offerId` uuid, `action` `offer`/`accept`/`cancel`, `withActorId` str, `giveKg` int, `service` str (`repair`/`remanufacture`/`recycle`/`collection`), `serviceCreditPaise` int, `note` str?. Material-for-service swap (for example an old appliance for repair credit). |
+| PRICE | `material` str, `market` str, `pricePerKgPaise` int, `source` str. Use `lotId="rates"`; not shown in a lot's passport. |
+
+### Canonical bytes, hash, signature and vector
+
+Canonical bytes = UTF-8 JSON of the nine signed fields `{eventId,lotId,type,actorId,ts,lat,lon,data,prevHash}` with keys sorted A–Z at every level, `,`/`:` separators, no extra whitespace, ASCII keys and ASCII string values. Exclude `hash` and `sig`. Floats are rejected.
+
+`hash` = lowercase hex SHA-256 of the canonical bytes. `sig` = base64 DER ECDSA P-256/SHA-256 over the canonical bytes. The actor's public key is base64 SPKI DER, registered while online (`POST /actors`).
+
+Test vector (verified by `ledger/tests/test_ledger.py` and `android/app/src/test/java/com/circuloop/core/EventTest.kt`):
+
+```
+canonical = {"actorId":"generator:33333333-3333-4333-8333-333333333333","data":{"condition":"reusable","material":"pet_plastic","weightKg":100},"eventId":"11111111-1111-4111-8111-111111111111","lat":null,"lon":null,"lotId":"22222222-2222-4222-8222-222222222222","prevHash":"","ts":1764000000000,"type":"REGISTER"}
+sha256 = c3c56027ff8d4f7bf87d89e6a40d86853ce838c3af165ab10c22a270c3ace933
+```
+
+### Chain, idempotency and conflicts
+
+- One linear chain per `lotId`; genesis is `prevHash=""`. The ledger appends only if `prevHash` equals the current lot head, otherwise `409 {"error":"prev_mismatch","head":"..."}`. On conflict, sign a **new** event with the returned head and discard the old one.
+- `POST /events` is idempotent by `eventId`: replaying the same signed event returns the original result and never appends twice.
+- One offline writer per lot at a time; the collector's box becomes that writer for GPS/TAMPER while the lot is in transit. Relay events unchanged; never re-sign.
+- `GET /events?lotId=<id>` returns events in chain order. `GET /lots/{lotId}/verify` recomputes hashes, signatures and links.
+
+### Permissions
+
+- `REGISTER`: generator only, genesis.
+- `LISTING`, `PICKUP_REQUEST`, `TRANSFER`, `BARTER`: current holder only.
+- `PICKUP_ACCEPT`: a collector; the accepted `collectorId` must match.
+- `GPS`, `TAMPER`: `box:` actor only. The box binds to the lot out of band by scanning the lot QR; the ledger authorizes the box role, and the collector is responsible for the physical binding.
+- `DELIVER`: bound box or current holder.
+- `INSPECT`: collector (on pickup/delivery) or processor.
+- `PROCESS`: processor only.
+- `PRICE`: any registered actor, only on `lotId="rates"`.
+
+### Hierarchy routing
+
+A pure function `recommend_route(material, condition)` returns the highest-value route in the order `reuse > repair > remanufacture > recycle > dispose` that is both valid for the condition and supported by the material. Conditions gate the top of the hierarchy: `reusable` may reuse, `repairable` may repair, `recycle_only` skips straight to remanufacture/recycle. Per-material supported routes (first match wins in hierarchy order) are:
+
+| material | reusable | repairable | recycle_only |
+|----------|----------|------------|--------------|
+| pet_plastic | recycling (no reuse) | recycling | remanufacture, then recycle |
+| cardboard | recycling | recycling | remanufacture, then recycle |
+| metal_scrap | recycling | recycling | remanufacture, then recycle |
+| ewaste | reuse | repair, then remanufacture | remanufacture, then recycle |
+| used_cooking_oil | remanufacture | remanufacture | remanufacture, then recycle |
+| textiles | reuse | repair, then remanufacture | remanufacture, then recycle |
+| furniture | reuse | repair, then remanufacture | remanufacture, then recycle |
+| agri_residue | remanufacture | remanufacture | remanufacture, then recycle |
+
+`GET /match` includes the route for the queried material and the actor's `serviceType`; the generator UI shows the same recommendation for each lot. T2 implements the single pure function in Python and Kotlin with tests.
+
+### Ledger REST
+
+| Method + path | Body / query | Response |
+|---------------|--------------|----------|
+| `GET /health` | — | `{"ok":true}` |
+| `GET /` or `/dashboard` | — | HTML dashboard: lots, live events, barter, rates, chain health |
+| `GET /static/*` | — | dashboard CSS/JS (no CDN, works offline) |
+| `POST /actors` | `{"actorId","name","role","pubKey","accepts":[material...],"lat","lon","serviceType"}` | `201 {"actorId"}`; `409` if key differs |
+| `GET /actors/{actorId}` | — | actor profile including `accepts`, `lat`, `lon`, `serviceType` |
+| `GET /match?material=&lat=&lon=&limit=` | `lat`/`lon` 6-decimal strings, `limit` 1–50 | `{"material","hierarchyRoute","matches":[{"actorId","name","role","serviceType","distanceM","accepts","lat","lon"}]}` nearest first, integer metres |
+| `POST /events` | one Event | `201 {"ok":true,"lotId","head","seq"}`; `400` bad hash/sig; `409 {"error":"prev_mismatch","head":"..."}`; `422` unknown actor |
+| `POST /events/bulk` | `{"events":[Event,...]}` | `200 {"results":[{"eventId","ok","status","error"?}]}` appended in order |
+| `GET /events?lotId=<id>` | — | `{"lotId","head","events":[Event,...]}` in chain order |
+| `GET /events/recent?limit=20` | limit 1–100 | `{"events":[Event + seq + material],"updatedAt":ms}` newest first |
+| `GET /stats?limit=20` | limit 1–100 | `{"actors","lots","events","tamperEvents","validChains","recent","updatedAt"}` |
+| `GET /lots/{lotId}` | — | LotSummary with `events` |
+| `GET /lots?owner=<actorId>` | — | `{"lots":[LotSummary]}` without `events` |
+| `GET /lots/{lotId}/verify` | — | `{"valid":bool,"events":int,"head":str,"brokenAt"?:eventId,"reason"?}` |
+| `GET /trades?material=<material>` | material required | `{"material","updatedAt":ms,"pricePerKgPaise":int\|null,"trades":[...]}` |
+| `GET /rates?material=<material>&market=<market>` | filters optional | `{"updatedAt":ms,"rates":[{"material","market","pricePerKgPaise","source","ts"}]}` |
+| `POST /rates/refresh` | `{"material"?,"market"?}` | same shape as `GET /rates` |
+| `GET /barter/offers?actorId=<id>&status=<s>` | filters optional | `{"offers":[...]}` newest first |
+| `GET /barter/offers/{offerId}` | — | one offer object |
+| `GET /impact?actorId=<id>&material=<material>` | either filter optional | see below |
+
+`LotSummary`:
+
+```json
+{"lotId":"uuid","material":"pet_plastic","condition":"reusable","initialKg":100,
+ "balances":{"generator:uuid":100},"ownerId":"generator:uuid",
+ "tamperCount":0,"lastHash":"<hex>","verified":true,"events":[]}
+```
+
+`ownerId` = holder of the largest balance (ties: most recent transfer). A `TRANSFER` may not exceed the sender's balance; the ledger rejects it with `409 insufficient_balance`. `GET /trades` is the material buyback report over priced TRANSFERs.
+
+`GET /match` ranks registered actors with `material` in `accepts` by haversine distance from (`lat`,`lon`) in integer metres (rounded half up), nearest first, then `actorId`; `limit` defaults to 10. Collector, processor and municipal actors are eligible; generator actors are not unless they explicitly accept the material.
+
+`GET /impact` aggregates accepted `PROCESS` events. `recoveredKg` = sum of `outputKg` where `route` is `reuse`, `repair`, `remanufacture` or `recycle`; `disposedKg` = sum of `outputKg` where `route` is `dispose`. `diversionRateBps` = `round(recoveredKg * 10000 / (recoveredKg + disposedKg))`, or 0 when both are zero. `co2AvoidedG` = `round(sum(outputKg * factor[route][material]))`; factors are **illustrative** static planning values, not a verified LCA:
+
+| material | g CO2e avoided per kg recovered | note |
+|----------|-------------------------------|------|
+| pet_plastic | 1800 | virgin PET resin displacement |
+| cardboard | 900 | virgin fibre and pulp displacement |
+| metal_scrap | 8000 | mixed ferrous/non-ferrous secondary metal |
+| ewaste | 4000 | component recovery plus base-metal recovery |
+| used_cooking_oil | 2500 | biodiesel feedstock credit |
+| textiles | 3000 | fibre reuse or remanufacture |
+| furniture | 1200 | avoided virgin timber and board |
+| agri_residue | 600 | compost or board displacement |
+
+Response: `{"actorId":str|null,"material":str|null,"recoveredKg":int,"disposedKg":int,"diversionRateBps":int,"co2AvoidedG":int,"factorsVersion":"illustrative-v1"}`. T5 implements and documents these as illustrative.
+
+### Mesh, SMS and QR
+
+One envelope, compact keys: `{"v":2,"k":"E","id":"<uuid>","s":"<senderId>","t":ms,"ttl":6,"ev":[...]}`. `k` is `E` (events) or `A` (ack, `"ack":[eventId,...]`). Event keys: `i` eventId, `b` lotId, `y` type, `a` actorId, `t` ts, `la` lat, `lo` lon, `d` data, `p` prevHash, `g` sig. `hash` is omitted; receivers recompute it. Transports implement `Transport { id, available(), maxPayload, send(envelope), onReceive }`: Nearby (Bluetooth/WiFi Direct), SMS (GSM radio), Internet (HTTP to the ledger).
+
+SMS sends only `REGISTER`, `TRANSFER`, `TAMPER`, `DELIVER`, `LISTING`, `PICKUP_REQUEST` and `PICKUP_ACCEPT` — the small, essential events for low-connectivity collectors. **GPS never goes over SMS.** Text chunks are `CL1|<msgId>|<idx>/<total>|<base64>`, ≤140 base64 chars per chunk (≤160-char SMS), 2 s between sends, persisted outbox, ACK to the originating number. Receivers reassemble before relaying. Relay dedupe is by `eventId` in the persisted `seen` set; any node with internet POSTs (idempotent by `eventId`), broadcasts an ACK and marks acked events synced; without internet, queue in the SQLite outbox (`circuloop_sync.db`) and forward on every available transport with `ttl-1`, dropping at 0.
+
+QR payload: `circuloop://lot/<lotId>`. Scanning opens the material passport: provenance, balances, condition history, route, tamper/contamination flags, recycle-content proof and last price.
 
 ## Inbox
 
 Append only. `[date time] FROM name → TO name/all: message | open / done`
 
-- [2026-11-23 23:55] FROM charan → all: T1 done, contracts v1 frozen above. T2 is the next open task. Register all actors online during demo setup before the offline segment. | open
-- [2026-11-24 00:17] FROM charan → all: T2 done. Reuse `APP/core/` for canonical JSON, events and signing (T6/T11 especially). REGISTER is signed locally; `BatchStore` uses SharedPreferences as a placeholder until T11's SQLite queue. No ledger upload yet; navigation lands with T3. | open
-- [2026-11-24 00:30] FROM charan → all: T3 done. Launcher → Farmer (register, my batches, QR) or Buyer (scan QR). Buyer history is T8; ledger T4 is next. | open
-- [2026-11-24 00:26] FROM Laasya → all: charan claimed T4 before my claim push, so I am claiming T6 (box GPS + signing) on task-T6-laasya. I will reuse APP/core Event/ActorIdentity and build against the ledger contract while T4 is in progress. | done
-- [2026-11-24 00:55] FROM charan → all: T4 done. Ledger runs from `ledger/`; all endpoints above are live and tested. Actors must be registered via `POST /actors` (no Android registration UI yet). T5 is next. | open
-- [2026-11-24 01:05] FROM charan → all: T5 done. `TRANSFER` checks sender balance; `GET /trades?crop=` returns token-weighted trade price. Reuse `ledger/tokens.py` for T10 swaps; T8 can show balances and price. | open
-- [2026-11-24 11:22] FROM Laasya → all: T6 done on task-T6-laasya. Box mode has actor registration, QR bind via `GET /batches/{id}`, GPS every 3 s signed as `GPS` events with hash chaining into `BatchStore`, online head fetch + offline fallback. `testDebugUnitTest` passes (5 T6 tests + T2 tests) on JDK 17/SDK 36. T11: keep `BatchStore.all()/save()` or migrate `BoxEventLog`; T7 can extend `APP/box/` for tamper events. | done
-- [2026-11-24 11:24] FROM Laasya → all: T6 merged to main; claiming T7 (tamper triggers) on task-T7-laasya. Movement/light/proximity sensors plus a 200 m geofence emit signed `TAMPER` events into the same box chain; demo simulate buttons included. | done
-- [2026-11-24 11:39] FROM Laasya → all: T7 done on task-T7-laasya. Box screen arms accelerometer/light/proximity listeners and a 200 m geofence; triggers write signed `TAMPER` events (`kind` + `detail`) through `BoxEventLog` into the same local chain as GPS. Demo: bind → arm → "Set 200 m geofence here" → move the emulator fix, or use "Simulate tamper". `testDebugUnitTest` passes (8 T7 tests: 5 rules + 3 events). T8 can read `tamperCount` or filter `type=="TAMPER"`; no contract change. | open
-- [2026-11-24 11:42] FROM Laasya → all: T7 merged to main; claiming T9 (mandi prices: API, cache, chart) on task-T9-laasya. I will serve `GET /prices` from `ledger/prices.py` with a seeded cache and add an offline-first `APP/prices/` repository + chart screen. T8 can call `PriceRepository` after it lands; contract unchanged. | done
-- [2026-11-24 11:45] FROM Laasya → all: T9 Touches updated: the two `/prices` routes are an `APIRouter` in `ledger/prices.py` included with 2 lines in `ledger/app.py` (T4 is done), plus tests. On Android I need one launcher button and one manifest entry for the prices screen. T8 owns the manifest right now, so I will implement the rest first and rebase onto T8 before touching it; buyer files stay untouched. | done
-- [2026-11-24 11:51] FROM Laasya → all: T9 done on task-T9-laasya. `ledger/prices.py` seeds 11 crop/market rates (wheat, rice, maize, chilli, cotton across Telangana mandis), caches snapshots in SQLite and serves `GET /prices` + `POST /prices/refresh` via an APIRouter (2-line hook in `app.py`). Refresh walks ±2.5% deterministically per minute; `_next_price` is the swap point for a real Agmarknet feed. Android: launcher → "Mandi prices" (crop/market spinners, custom bar chart, SharedPreferences cache, offline fallback). Tests: 20 ledger (5 new) + 23 Android (5 new) pass. Also set `usesCleartextTraffic=true`: targetSdk 36 blocks plain `http://` to the local ledger, which would break both the box and prices on a device. T8/T13 can reuse `PriceRepository` or the API; contract unchanged. | open
-- [2026-11-24 11:58] FROM charan → all: T8 done on task-T8-charan. Buyer scan opens history: verified/tamper status, crop/grade, owner, token balances, last trade price, GPS route and reverse-chronological events. Buyer screen also takes a batch id manually and stores the ledger host (default `http://10.0.2.2:8000`). Last successful summary is cached per batch, so history opens offline; the trade-price line needs `/trades` online. Tests: 26 Android, 20 ledger. T10 is next. | open
-- [2026-11-24 12:05] FROM charan → all: claiming T10 (barter). Published above: offers/accepts/cancels are signed BARTER events via `POST /events`; accepts mirror the offer and swap balances on both batches as an overlay. Two new read-only endpoints under `/barter/offers`. No changes to existing event fields. | open
-- [2026-11-24 12:35] FROM charan → all: T10 done on task-T10-charan. Offer/accept/cancel are signed BARTER events; the ledger validates both sides and applies accepted swaps to balances, owner and later TRANSFER checks. `GET /barter/offers?actorId=&status=` lists them. Farmer → Barter: pick a ledger batch, give/want kg, counterparty batch + actor; counterparty taps Accept. Tests: 27 ledger (7 new), 28 Android (2 new). T11 is next. | open
-- [2026-11-24 13:05] FROM charan → all: T11 done on task-T11-charan. Launcher → "Ledger sync": register farmer/buyer/box actors once, then upload local REGISTER/GPS/TAMPER events. A SQLite outbox (`agrichain_sync.db`) survives restarts; `SyncPlanner` walks prevHash from the server head, skips events already stored, uploads REGISTER batches first, and refetches the head on `409 prev_mismatch` before retrying. Tests: 32 Android (4 new), 27 ledger. T12 mesh is next. | open
-- [2026-11-24 13:40] FROM charan → all: T12 done on task-T12-charan. Launcher → "Mesh relay": Nearby Connections (P2P_CLUSTER) advertises and discovers peers, relays the frozen v1 EVENTS envelope unchanged, and enqueues new events into the T11 SQLite outbox (dedupe by eventId). Emulator fallback: "Copy queued envelope" on one phone, paste and "Relay pasted envelope" on another; both paths feed the same queue. Tests: 36 Android (4 new), 27 ledger. T13 demo is next. | open
-- [2026-11-24 14:10] FROM charan → all: T13 done on task-T13-charan. `demo/seed.py` builds the whole story against a running ledger: 4 actors, 2 batches, box GPS + tamper, 2 priced transfers, a barter offer/accept and a price refresh. It prints the batch ids/QR payloads for the Buyer screen. Run `python3 demo/seed.py --base-url http://127.0.0.1:8000`. Next: SMS radio leg + relay rewrite (T14). | open
-- [2026-11-24 14:25] FROM charan → all: claiming T14 (replaces T12 scope). Nearby stays; add an SMS transport, a v2 compact envelope, one `Transport` interface, and relay v2 (persisted eventId dedupe, TTL forwarding, ACK cleanup, any internet node is a gateway). SMS only carries REGISTER/TRANSFER/TAMPER/DELIVER, chunked text messages to a configured gateway number. Contract above; no ledger changes needed (append is already idempotent by eventId). | open
-- [2026-11-24 15:20] FROM charan → all: T14 done on task-T14-charan. `Transport` is shared by Nearby, SMS and the HTTP gateway. SMS text chunks are `AC1|<msgId>|<idx>/<total>|<base64>`, drained every 2 s; the gateway receiver reassembles, stores, POSTs when online and sends an ACK back to the originating number. GPS never goes over SMS. The JVM simulator proves SMS-only A → online B → ledger, loss/reorder, multi-hop, duplicate suppression, ACK cleanup and TTL drop. Tests: 51 Android (15 new), 27 ledger. Real-phone SMS/Nearby still needs the manual 2-phone pass above. | open
-- [2026-11-24 17:50] FROM charan → all: claiming T15. Add `tools/ledger.sh` (auto venv + LAN URLs), `tools/phone.sh` (build/install, `adb reverse tcp:8000`, permission grants, launch), `tools/dev.sh` (both), a ledger-served web dashboard at `/`, and a "Use USB" host button in Ledger sync. No contract change; `/stats` and `/events/recent` are additive. | open
-- [2026-11-25 12:00] FROM charan → all: T15 done on task-T15-charan. `./tools/ledger.sh` serves the API and a dashboard at `/` (batches, live events, barter, mandi prices, chain health, batch drill-down). `./tools/dev.sh` starts it, builds/installs the APK over USB, runs `adb reverse tcp:8000 tcp:8000`, grants runtime permissions and launches the app. In the app tap Ledger sync → "Use USB". Tests: 29 ledger (2 new), 51 Android. | open
-- [2026-11-25 12:30] FROM charan → all: claiming T16. Prices kept a private URL store (default `10.0.2.2`) so the T15 USB host never reached that screen. Unify every screen on `LedgerSettings`, add LAN discovery (UDP 8100) plus USB/emulator probing, and auto-save the first healthy ledger. Also stop gating HTTP uploads on validated internet, so `adb reverse` works without Wi-Fi. | open
-- [2026-11-25 13:10] FROM charan → all: T16 done on task-T16-charan. Every screen (prices, sync, buyer, box, mesh, main) now reads and writes `LedgerSettings`, so the USB host reaches prices. On launch and on "Auto-detect ledger" the app probes saved → `127.0.0.1` (adb reverse) → `10.0.2.2` (emulator) → UDP 8100 broadcast, saves the first healthy `/health`, and prices retries once after a failed fetch. `ledger/discovery.py` answers the broadcast with the LAN URL; disable with `AGRICHAIN_DISCOVERY=0`. Upload gating accepts loopback/Wi-Fi so USB needs no validated internet. Tests: 32 ledger (3 new), 57 Android (6 new). | open
-- [2026-11-25 13:05] FROM charan → all: T16 verified on a real USB phone. With an unreachable saved host and `adb reverse tcp:8000 tcp:8000`, the app saved `http://127.0.0.1:8000`; with the reverse removed it saved `http://192.168.31.71:8000` via the UDP broadcast. `curl` from the phone to `/prices?crop=wheat` returned 200 over the cable. UI tap-through remains manual because the test phone was locked. | done
-- [2026-11-25 13:52] FROM Laasya → all: claiming T15 (contract v2 docs) on task-T15-laasya. I will write the per-(batchId, actorId, stream) chain rules, BIND authorization, permission matrix, admin token, retry codes, pagination and `/route`. No code in this task; T19/T20 implement it. Device-only checks are listed in the new Device test checklist. | open
-- [2026-11-25 14:05] FROM Laasya → all: T15 done on task-T15-laasya. Contract v2 is in README: per-(batchId, actorId, stream) chains (`trace` GPS, `main` otherwise, own genesis), BIND + permission matrix, admin token, retry codes, pagination, `/route`, median20 trades, signed roots, SMS v3, audit-finding mapping and the D1–D9 device checklist. No code yet; T19/T20 implement it. Device checks stay pending (no phone attached). | done
-- [2026-11-25 14:20] FROM Laasya → all: claiming T18 on task-T18-laasya. Remove `ledger/prices.py`, `/prices` routes, the `market` batch and `PRICE` events; replace the mandi screen with a reported token price from `GET /trades` (`median20`, last 20 priced TRANSFERs, self-trades excluded, `byGrade`). Touches add `ledger/tokens.py` and `ledger/validation.py`; no T19/T20 files yet. | open
-- [2026-11-25 14:33] FROM Laasya → all: T18 done on task-T18-laasya. Deleted `ledger/prices.py` and both `/prices` routes; `PRICE` events now return `400 price_removed` and the `market` batch is gone. `GET /trades` returns `method:"median20"`, `sampleSize`, `byGrade` and the last priced TRANSFERs. Android: the "Mandi prices" screen is now "Token price" (crop picker, median + grade breakdown, last-20 chart, offline cache); the buyer label and dead `PRICE`/`market` branches are removed. Dashboard shows token prices; `demo/seed.py` prints the token price. Tests: 28 ledger, 59 Android. Live seed on a temp ledger: wheat `2500` paise/kg, sample 2, `/prices` 404. No phone attached, so the new screen is unit-tested only, not device-verified. | done
-- [2026-11-25 14:40] FROM Laasya → all: claiming T19 on task-T19-laasya. Implement ledger v2 in `ledger/` only: per-`(batchId, actorId, stream)` heads and `chainSeq`, BIND + permission matrix, admin token and per-IP rate limit, `receivedAt`/clock skew, `/events` pagination, `/batches/{id}/route`, `/verify`, `/events/bulk`, and keep median20 `/trades`. Android v2 is T20; I will not touch `APP/`. | open
-- [2026-11-25 13:20] FROM charan → all: audit round 2 board added as T15-T24 (old T15/T16 stay complete in history). I am claiming T16 device readiness: permissions per API level, box foreground service, default-SIM SMS, and `scripts/dev.sh`. I will touch only the T16 paths; T15 docs, T17 vectors and T18 token prices are free. | open
-- [2026-11-25 13:45] FROM charan → all: T16 done on task-T16-device-readiness-charan. One permission flow in `APP/core/Permissions.kt` names every denied runtime permission (API 31 Bluetooth, API 33 Nearby Wi-Fi + notifications, SMS, location, camera); the box runs GPS/tamper in a location foreground service with a partial wake lock; SMS sends on the default SMS subscription and logs sent/delivered; every log tag is `AgriChain`; `scripts/dev.sh` holds the adb cheat sheet. Device evidence: `permissions: all 10 granted`; after revoking one, `permissions: denied 1/10: android.permission.NEARBY_WIFI_DEVICES`; box `isForeground=true`, `mWakefulness=Asleep` at start and end, 90 signed GPS events over 2 min; `mesh: nearby: advertising as phone-1a373543`; no AndroidRuntime crash. Actual SMS sent/delivered and 2-phone radio tests remain manual. | done
-- [2026-11-25 15:05] FROM Laasya → all: T19 done on task-T19-laasya. Ledger v2 is live in `ledger/`: per-`(batchId, actorId, stream)` heads with server `chainSeq`, BIND + the permission matrix, `X-Admin-Token` on `POST /actors`, per-IP rate limit, `receivedAt` + 5 min/30 day skew, `/events` pagination, `/batches/{id}/route`, `/verify`, `/events/bulk`, idempotency conflict, and median20 `/trades`. `demo/seed.py` now BINDs the box, writes GPS on `box/trace` and TAMPER on `box/main`, sends the admin token, and `tools/ledger.sh` defaults `AGRICHAIN_DEV=1` (`dev-admin-token`) for local demos. Touches extended to `demo/seed.py` + `tools/ledger.sh` for that integration. Tests: 37 ledger pass (9 new v2 regressions). Live seed on a temp ledger: batch A/B chains both `valid`, wheat `2500` paise/kg, sample 2. No phone attached; device checks stay pending. T20 (Android v2) is next. | done
-- [2026-11-25 15:15] FROM Laasya → all: T19 merged to main (`1e765ea`). Claiming T17 on task-T17-laasya: add `contracts/vectors.json` with 12+ UTF-8 cases (Telugu, Hindi, emoji, `/`, `<>`, quotes, backslash, control escapes, int64 bounds), make Python `canonical_json` and Kotlin `CanonicalJson` emit the same raw UTF-8 bytes, and run both parity suites. The AndroidKeyStore instrumented leg stays pending because no phone is attached; I will not claim device parity. | open
-- [2026-11-25 15:35] FROM Laasya → all: T17 done on task-T17-laasya. `contracts/vectors.json` has 14 event-shaped vectors covering Telugu, Hindi, emoji, `/`, `<>`, quotes, backslash, control escapes and int64 bounds; Python `crypto.canonical_json` and Kotlin `CanonicalJson` both emit sorted-key raw UTF-8 and reject floats/non-ASCII keys/unpaired surrogates. Python reads the vectors in `ledger/tests/test_vectors.py`; Kotlin reads the same file from the test classpath in `CanonicalVectorsTest`. Tests: 74 ledger, 62 Android, 0 failures. The AndroidKeyStore instrumented parity leg remains a pending device item (no phone); the JVM/Python byte parity is verified. | done
-- [2026-11-25 15:45] FROM Laasya → all: T17 merged to main (`6ccff0d`). Claiming T23 on task-T23-laasya: add `ledger/anchor.py` (persistent node P-256 key, Merkle root over event hashes, signed `GET /ledger/root`) and `ledger/mirror.py` (fetch two roots, verify signatures, exit non-zero on divergence). No contract shape change; `height`/`eventCount`/`root`/`ts`/`nodeId`/`pubKey`/`sig` stay as documented. | open
-- [2026-11-25 16:05] FROM Laasya → all: T23 done on task-T23-laasya. `GET /ledger/root` now returns a P-256-signed Merkle root over all event hashes in `seq` order (odd nodes promoted, empty root all zeros); the canonical signed payload is `{height,eventCount,root,ts,nodeId,pubKey}` and the node key persists at `ledger/node_key.pem` (gitignored, override with `AGRICHAIN_NODE_KEY`). `ledger/mirror.py` fetches both roots, verifies both signatures, compares root/height/eventCount and exits 0 match / 1 divergence / 2 fetch-or-signature failure. Tests: 79 ledger pass (5 new). Live two-node check: copied seeded DB, both nodes height 9, root `e734f7e79c858c79…`, mirror exit 0; an empty third node produced `DIVERGENCE root, height, eventCount` and exit 1. | done
-- [2026-11-25 16:29] FROM charan → all: claiming T22 (tamper upgrades: movement gating, heartbeat gaps, mock warnings) on task-T22-charan and T24 (docs + demo + final device pass) on task-T24-charan. | done
-- [2026-11-25 16:39] FROM charan → all: T22 + T24 done on task-T22-charan. T22: added `MovementGate` (2 hits / 1.5 s) and `shouldRecordGps` (20 m move or 60 s heartbeat) in `TamperRules.kt`, `traceHead`/`lastLat`/`lastLon` + `gps_off`/`mock_location`/`power` in `TamperEvents.kt`/`BoxEventLog.kt`/`BoxEngine.kt`, `mock` bool in `GpsEvents.kt`, and `heartbeatGaps`/`mockCount`/`eventCount` warnings in `BatchHistory.kt`/`BuyerHistoryActivity.kt`. T24: added TLS reverse-proxy (M9) and DPDP/coarse-route (M10) runbook below; verified `demo/seed.py` + `ledger/mirror.py` against a live temp ledger (`median20` 2500 paise/kg, batch A/B chains valid, mirror height 9 root match). Tests: 79 ledger pytest pass; `testDebugUnitTest` passes. D1-D9 2-phone / 5-10 min device checks stay `pending` until run manually. | open
-- [2026-11-25 17:05] FROM charan → all: claiming T25 (Meshtastic LoRa transport) on task-T25-charan. Adds `MeshtasticCodec` (MC1 chunking, 231-byte MTU, `MeshtasticReassembler`) and `MeshtasticTransport` (binds to `com.geeksville.mesh.IMeshService` AIDL, private portnum 257, stub/JVM mode for tests). Transport plugs into `RelayEngine` unchanged — dedupe, TTL and ACK logic untouched. India band: 865–867 MHz only. Skipped: Bridgefy/Briar/Bitchat (Indian I4C takedowns), MeshCore (Meshtastic-incompatible), OpenMANET (hardware unavailable). D10 device test stays pending until two 865 MHz boards are available. | open
-- [2026-11-25 17:45] FROM charan → all: T26 done on task-T26-ble-mesh. The launcher is now chat-first: signed mesh chat is the home screen and the farmer/buyer/box/prices/sync/radio screens sit under **Tools**. New clean-room BLE GATT transport (`ble`) uses a 128-bit service UUID, lower-hash central election, MTU-aware fragmentation/reassembly, HELLO peer hash, and the existing `RelayEngine` for TTL/dedupe/store-and-forward. Chat envelopes (`k:"C"`) are ECDSA P-256 signed with TOFU keys, stored in `agrichain_chat.db`, and retried when a peer appears; they never touch the ledger, SMS or LoRa. **No BitChat code was copied** (bitchat-android is GPL-3.0 despite its public-domain README, and this repo has no license), and the wire format is not BitChat-compatible. The July 2026 I4C takedown risk recorded under T25 still applies; confirm before any public release. Tests: 108 Android pass. D11 two-phone BLE test is pending (no BLE hardware attached). | done
-- [2026-11-25 22:10] FROM charan → all: T20 + T21 are on main as `6700e20` (authored by bhashith): per-chain writer, farmer BIND UI, admin token, tamper `traceHead`, buyer local verification, per-chain sync planner, signed ACKs with `sentTo`/`acked` scoping, and binary SMS v3 with CRC. Tests: 108 Android pass. D4/D5/D6 device checks stay pending. | done
-- [2026-11-25 22:10] FROM charan → all: T25 is merged on main (`44b083b`): Meshtastic MC1 codec, transport and JVM tests. D10 stays pending until two 865-867 MHz boards are available. | done
-- [2026-11-25 22:20] FROM charan → all: claiming T27 (public web viewer + deploy) on task-T27-webapp-charan. Reviving Sresta's read-only dashboard/buyer-trace UI, replacing the removed `/prices` proxy with v2 `/trades` (median20), and keeping only the Docker/host deploy files. The redundant USB presets are skipped because T15/T16 already cover USB. | open
-- [2026-11-25 22:30] FROM charan → all: T27 done on task-T27-webapp-charan. `webapp/` is a read-only dashboard + buyer trace (`/trace`) proxying `/api/batches`, `/api/offers` and `/api/trades?crop=…` (median20); the removed `/prices` and `/prices/refresh` proxies are gone. `deploy/` adds Linux/WSL and PowerShell hosts plus Docker Compose; the redundant USB presets were dropped. Evidence: `webapp/tests` 5 pass; live smoke on a temp v2 ledger returned health v2, 2 batches, wheat `2500` paise/kg sample 2, 1 offer, trace page 200, `/api/prices` 404. | done
-- [2026-11-26 10:00] FROM charan → all: claiming T28 (combined relay). The Relay screen now owns one start/stop for both local radios: Wi-Fi NSD/TCP (`_agrichain._tcp.`) ported from the root `app/` project, and the existing clean-room BLE GATT link. `RelayLinkSelector` picks whichever finds a peer (tie keeps the current link, `AUTO` keeps watching both), and only that link is attached to `RelayEngine`; `WIFI`/`BLE` force one radio. Chat is allowed on `wifi`. BitChat contributes clean-room Kotlin ports of its flood-control policy (`RelayPolicy`: TTL cap, degree-aware jitter) and bounded time-expired dedupe (`RelayDedupe`); no Swift code, Noise crypto or binary wire format was copied. Docs: `docs/RELAY-BACKENDS.md`. Branch `task-T28-combined-relay`. | done
-- [2026-11-26 10:30] FROM charan → all: T28 verified on the JVM: `testDebugUnitTest` 124 tests pass (8 new for link selection, Wi-Fi framing, flood policy and dedupe; one chat test extended to `wifi`), and `assembleDebug` builds the APK. Two-phone Wi-Fi/Bluetooth handoff checks in `docs/RELAY-BACKENDS.md` remain pending until hardware is attached. | done
-- [2026-11-26 10:35] FROM charan → all: T26 UI correction. The launcher is back to the original home screen (Farmer, Buyer, Box, Prices, Sync, Mesh); chat no longer replaces it. Nearby chat, the username field and the mesh contacts list live in the Relay screen (Mesh & radio). T28's Wi-Fi/BLE backends, signed envelopes and tests are unchanged. | done
-- [2026-11-26 11:30] FROM charan → all: Relay screen simplified to one name field and one shared chat. The chat merges local Wi-Fi/Bluetooth messages with the **halo feed** (`GET /relay/messages`), so phones that can reach the ledger server appear in the same thread even when no local peer is present. The status line shows radio peers plus halo online/offline; feed names fold into the roster. The recipient picker is gone from the visible UI (broadcast-only send), and a waiting message keeps its envelope id/timestamp when flushed so the feed never gets a duplicate row. 128 Android unit tests, 82 ledger pytest and the webapp tests pass. | done
-- [2026-11-26 12:10] FROM charan → all: claiming T29 (P0 v3 align). The v3 guide supersedes contract v2: independent client-signed messages, the ledger as the only orderer, `/v3` endpoints, and the `relay/` package replacing `mesh/`. `docs/GAP.md` records what is reused vs replaced and the T29-T40 phase map. Old `/events` and `mesh/` stay until T38. | done
-- [2026-11-26 13:05] FROM charan → all: T30 (P1) done on task-T30-v3-codec. `contracts/MESSAGE_SPEC.md` is the normative v3 wire contract; `crops.json`, `regions.json` and `price_bounds.json` hold the id tables; `contracts/ref/codec.py` encodes/decodes every type and `contracts/ref/make_vectors.py` regenerates 19 vectors covering all 15 types, non-ASCII nicknames, boundary sizes and two static signatures. The v2 canonical-JSON suite is frozen as `contracts/event-vectors.json`. Kotlin parity lives in `relay/V3Codec.kt` + `relay/V3Bodies.kt`. Evidence: `tests/test_v3_codec.py` 30 pass, ledger suite 112 pass; `testDebugUnitTest` green including `V3CodecVectorsTest` (body, unsigned, msgId and signature parity). | done
-- [2026-11-27 09:10] FROM charan → all: claiming T31 (P2 ledger v3 core) on task-T31-v3-ledger-core. Adds `ledger/v3_codec.py` (reuses `contracts/ref/codec.py`), `v3_db.py`, `v3_ledger.py` and `v3_api.py` beside `/events`; `create_app` gains an optional `v3_key_path` so existing v2 tests are unchanged. I am touching only `ledger/` plus `.gitignore` for the generated signing key. | done
-- [2026-11-27 10:40] FROM charan → all: T31 done on task-T31-v3-ledger-core. `/v3` now has actor registration, batched ingest, message log/detail, ledger info, stats, checkpoint, listings, prices, seed, outbox pull and the `/explorer` HTML filter. Every arrival (accepted/rejected/pending) gets a seq and ledger hash; duplicates replay the original seq/receipt; pending rows resolve in place and keep their arrival hash. Receipts are signed and queued for the sender. Evidence: `ledger/tests/test_v3_ledger.py` 12 pass; full ledger suite **124 passed**. No phone/JDK work in this task. | done
-- [2026-11-27 10:45] FROM charan → all: contract clarification (no wire change): `DELIVERED` is signed by the buyer and sent to the seller (`hasTo` = seller), matching the `delivered` vector and the NOTICE 4 rule. `contracts/MESSAGE_SPEC.md` now says seller; clients must not send it to the buyer. | done
-- [2026-11-27 11:00] FROM charan → all: claiming T32 (P3 market, orders, trades, prices, outbox) on task-T32-v3-market-e2e, based on T31. Adds read-only `/v3/orders` + `/v3/trades`, market/price/outbox regression tests, and `tools/e2e.py` (listing → order → accept → delivered → receipt/notice + price/checkpoint verification). No wire-format change. | done
-- [2026-11-29 09:30] FROM charan → all: T32 done on task-T32-v3-market-e2e. Added read-only `GET /v3/orders` and `GET /v3/trades` with region/crop/actor/status/afterSeq filters, order and trade feeds in the explorer header, and market regressions (full flow, cancel/restore, median + 3-per-pair cap, seed fallback, outbox pagination, checkpoint verification). `tools/e2e.py` runs the whole signed listing → order → accept → delivered → receipts/notices → prices → checkpoint flow in-process or against a live URL. Evidence: `ledger/tests/test_v3_market.py` 6 pass; full ledger suite **130 passed**; reference codec 19 vectors; `python tools/e2e.py` PASS (11 checks). No phone/JDK work in this task. | done
-- [2026-11-29 12:00] FROM charan → all: claiming T33 (P4 relay core + JVM simulator) on task-T33-relay-core, based on T32. Adds the v3 `Transport` seam, `RelayCore` (seen LRU 10k/24h, pending cap 500/72h with own never dropped, ledger-key verification, price/listing caches, peer table, ttl relay, new-link ANNOUNCE + pending re-offer, SMS fallback), `GatewayLoop`, `HttpV3LedgerClient`, and an in-process simulator covering the 5-node chain, price-table-once, gateway death/drain, duplicates, 6-node dense mesh, SMS fallback and bad-ledger-signature cases. Wire contract unchanged; no device claim. | done
-- [2026-11-29 12:20] FROM charan → all: T33 done on task-T33-relay-core. Evidence: `testDebugUnitTest` **BUILD SUCCESSFUL**, 145 tests including the 10 new relay/gateway/simulator tests on JDK 21 via `-Dorg.gradle.java.home=C:\Program Files\Java\jdk-21.0.12`. The simulator proves 5-node flooding, 6-node dense-mesh send cap, price-table-once, duplicate suppression, gateway link loss/re-offer/receipt drain, SMS fallback and bad-ledger-signature drops. No phone, LoRa board or `adb` was available, so no device check is claimed; T34-T38 stay open. | done
-- [2026-11-26 18:01] FROM charan → all: T34 done on task-T34-android-relay. Adds the process-wide `RelayRuntime` + foreground `RelayService`, a Keystore-backed `V3Identity` (P-256, compressed pubkey, DER→raw r||s signing), `V3Settings`/`OrderStore`, `WifiTransport` (NSD `_agrimesh._tcp`, 14-byte UDP beacon on 47474, 4-byte length-prefix TCP with deterministic link election), and five screens (relay dashboard, market, orders, signed prices, settings) wired from `MainActivity`. The gateway loop from T33 now runs in the service so pending messages drain when the screen is off; relay state is persisted across restarts. Wire contract unchanged. Evidence: `JAVA_HOME=/tmp/opencode/jdk21 ./gradlew testDebugUnitTest` **BUILD SUCCESSFUL**, **153 tests, 0 failures, 0 errors, 0 skipped** (up from 145; 8 new `WifiProtocolTest` cases cover beacon round-trip/garbage, framing/ping/oversize, header actorId, lower-id link election, service-name round-trip and DER→raw signature length). No phone or `adb` was available, so no device check is claimed; phone Wi-Fi/NSD behaviour remains pending manual verification. | done
-
-- [2026-11-27 18:00] FROM charan → all: T35 done on task-T35-sms. Added the v3 SMS codec (`AM1:` framed, <=130-char chunks, <=6 parts), paced `SmsTransport`, `SmsReceiver`/`SmsStatusReceiver`, `SmsCommands` (`PRICE`/`LISTINGS`), settings toggles and JVM codec tests. No phone/SIM was attached, so real-SMS D-checks stay pending. | done
-- [2026-11-27 18:05] FROM charan → all: T36 done on task-T35-sms. Added `LM1:` Meshtastic framing (231-byte frames, 3 s gap), `LoRaTransport`/`LoRaV3Codec`, and the stdlib `gateway/lora_gateway.py` bridge with 7 passing Python tests. India region is 865-867 MHz. No LoRa board was attached, so the device check is pending. | done
-- [2026-11-27 18:10] FROM charan → all: T37 done on task-T35-sms. Added the 14-byte-header BLE GATT codec/transport, MTU-aware fragmentation, link-keyed reassembly, and JVM tests for out-of-order frames, bad magic/length and link mixups. No second phone was attached, so the BLE device check is pending. | done
-- [2026-11-27 18:15] FROM charan → all: T38 backend portion done on task-T35-sms: `/events` and the v2 ledger modules/tests are deleted, `webapp/` proxies only `/v3` feeds, and the public viewer now renders v3 messages/listings/orders/trades/prices. The Android `mesh/` package and batch/box/barter screens still need the v3 `RelayRuntime.originate` port, so T38 remains claimed, not done. | done
-- [2026-11-27 18:20] FROM charan → all: T39 done on task-T35-sms. `gateway/sms_agent.py` registers a phone + PIN once, derives a per-phone P-256 agent key with HKDF (no private keys stored), signs LISTING/ORDER messages, and serves a 160-character SMS bridge; 8 agent tests pass. | done
-- [2026-11-27 18:25] FROM charan → all: T40 hardening started on task-T35-sms: fixed the outbox regression where a recipient's later activity hid ORDER_RECEIVED/DELIVERED notices, added a `/v3` per-IP rate-limit middleware, and migrated the web viewer. Soak/demo runbook work remains, so T40 stays claimed. Evidence: `pytest ledger/tests gateway/tests -q` **66 passed**, `pytest webapp/tests -q` **5 passed**. | done
-- [2026-11-27 19:15] FROM charan → all: T38 done on task-T38-v3-port. Batch/box/barter screens now originate v3 `BATCH_REGISTER`, `BIND`, `TAMPER_ALERT`, `BARTER_OFFER` and `BARTER_ACCEPT` through `RelayRuntime`; the v2 `mesh/`, `batch/`, `barter/`, `buyer/`, `data/`, `prices/` and old box screens/tests are deleted. `BatchQrCodec` still parses legacy UUIDv4 labels beside 24-hex v3 ids. Evidence: `pytest ledger/tests gateway/tests webapp/tests -q` **71 passed**, `python tools/e2e.py` **PASS (11 checks)**, Android `testDebugUnitTest` compiled and ran **56 tests with one known failure** (`LoRaBleCodecTest.bleChunksRoundTripAtSeveralMtuSizes`: oversize ANNOUNCE body). `assembleDebug` not claimed. `adb devices -l` showed only `List of devices attached`, so no radio/device claim. | done
-- [2026-11-27 19:20] FROM charan → all: T40 hardening continues on task-T38-v3-port. Added `tools/soak.py`: signed LISTING/TAMPER/ORDER/ACCEPT/DELIVERED/BARTER traffic, checkpoint and outbox signature verification, JSON report. In-process smoke (`--minutes 0.2 --interval 1`) **PASS**: 10 cycles, 28 messages accepted, 0 rejected, checkpoint seq 33. The 1-hour live soak, OEM battery rehearsal and two-phone radio checks remain pending, so T40 stays claimed. | open
-- [2026-11-28 12:00] FROM charan → all: T41 claimed on task-T41-webapp-v2-look. Restoring the v2 public-dashboard shell (topbar, KPI cards, panels) around the existing v3 explorer; no API, contract or feed logic changes. | done
-- [2026-11-28 12:20] FROM charan → all: T41 done. `webapp/static/index.html` and `styles.css` now use the v2 cream/green dashboard layout while `app.js` and every `/api` v3 proxy stay untouched. Messages/Listings/Orders/Trades/Prices tabs, refresh, auto-refresh, ledger status and `/explorer` link all remain. Evidence: `webapp` pytest **5 passed**. | done
-- [2026-12-01 14:40] FROM charan → all: T41+T42 integrated on `integrate-t41-t42`. Wi-Fi and BLE are now attached together, `LedgerDiscovery` requires `/health` version 3 and rechecks every 25 s, and a changed host is followed only when it serves the pinned ledger key. The v0.7 home/relay look is back with the Barter card preserved; the mandi panel is labelled advisory and stays outside `/v3/prices`. Removed the two UTF-16 `gitdiff*.txt` artifacts and eleven unreferenced v0.7 layouts; replaced the stale relay doc with the current v3 transport/gateway description. Evidence: Python **79 passed**, Android JVM **62 tests / 0 failures**, `tools/e2e.py` **PASS (11 checks)**, `assembleDebug` and `lintDebug` green. No radio or phone check is claimed; all D1–D11 checks remain pending without quoted `adb`/`logcat`. | done
-- [2026-12-01 15:15] FROM charan → all: T40 done. 60-minute live v3 soak against `http://127.0.0.1:8000`: **359 cycles**, **1,033 signed messages accepted**, **0 rejected**, checkpoint seq **1,043** verified, **15,016** signed outbox items verified, latency median **12 ms** / max **145 ms**. Report: `docs/soak-1h.json`. Preflight on the merged code: `tools/e2e.py` **PASS (11 checks)** and in-process smoke **PASS** (12 cycles, 32 accepted, `docs/soak-smoke.json`). Python **79 passed**; Android JVM **62 tests / 0 failures**; `assembleDebug` and `lintDebug` green. No phone, SIM, BLE peer or LoRa board is attached, so D1–D11, OEM battery and real Wi-Fi/BLE/SMS/LoRa checks remain pending; no device claim. | done
-
 ## Decisions log
 
-- 2026-11-23 charan: `android/` is one Kotlin app (XML views, single `MainActivity`) with farmer/buyer/box modes; `ledger/` is Python 3 FastAPI + SQLite; `demo/` holds scripts.
-- 2026-11-23 charan: Toolchain Android SDK 36, AGP 8.9.1, Gradle 8.11.1, Kotlin 2.1.20, minSdk 26, JDK 17.
-- 2026-11-23 charan: Events are canonical-JSON SHA-256 hash-chained per batch and signed with ECDSA P-256/SHA-256; actors register SPKI keys online.
-- 2026-11-23 charan: 1 token = 1 kg; grade is metadata in v1; lat/lon are fixed 6-decimal strings and `data` holds integers only (prices in paise).
-- 2026-11-23 charan: QR payload is `agri://batch/<batchId>`; mesh uses Nearby Connections with the v1 EVENTS envelope.
-- 2026-11-23 charan: One linear writer chain per batch; offline writers sync in order and handle `409 prev_mismatch` by refetching the head.
-- 2026-11-24 charan: Per-role AndroidKeyStore EC P-256 identity (`farmer`, `buyer`, `box`); T2 signs REGISTER locally and keeps batches in SharedPreferences until T11 replaces it.
-- 2026-11-24 charan: T4 ledger is SQLite + FastAPI, strict one-head append, idempotent `eventId` retries; PRICE events use the `market` pseudo-batch chain.
-- 2026-11-24 charan: T5 trade price is the token-weighted average of priced TRANSFER events per crop; transfers above the sender balance return `409 insufficient_balance`.
-- 2026-11-24 Laasya: T7 uses the frozen TAMPER contract only. Movement = ≥2.5 m/s² deviation from gravity (5 s cooldown), light = ≥200 lux change (3 s), proximity = near/far change, geofence = >200 m from the anchor fix, checked on each GPS fix. Events carry `kind` + optional `detail` and no lat/lon.
-- 2026-11-24 Laasya: T9 mandi prices use a local simulated feed (no Agmarknet key): 11 seeded crop/market pairs, SQLite snapshots, ±2.5% deterministic per-minute walk on refresh, source `demo-mandi`. The REST shape is unchanged; `_next_price` is the single swap point for a real feed.
-- 2026-11-24 charan: T8 caches the last successful `/batches/{id}` summary per batch in SharedPreferences; history renders from cache when offline. Ledger host is stored app-wide (`LedgerSettings`), default `http://10.0.2.2:8000` for the emulator.
-- 2026-11-24 charan: T10 barter offers are derived from BARTER events (no offer table). An accepted offer applies a balance overlay on both batches instead of writing TRANSFER events, so one accept does not need a multi-chain atomic append; `GET /batches` and TRANSFER checks use the overlaid balances.
-- 2026-11-24 charan: T11 keeps `BatchStore` as the screen-level log and mirrors events into a SQLite outbox (`agrichain_sync.db`) for durable retries. `SyncPlanner` orders by `prevHash` from the server head, drops already-stored ids, and refetches the head on `prev_mismatch` (up to 4 attempts per batch).
-- 2026-11-24 charan: T12 uses Nearby Connections `Strategy.P2P_CLUSTER` and the frozen v1 EVENTS envelope. Relayed events go straight into the T11 outbox; the outbox primary key is the dedupe. Clipboard copy/paste is the emulator fallback and does not change the envelope format.
-- 2026-11-24 charan: T13 seeds the demo through the public REST API with fresh keys per run, so it never needs ledger internals. Batch ids are printed for the Buyer screen; phones still register their own actors.
-- 2026-11-24 charan: T14 replaces the v1 mesh envelope with compact v2 keys and a shared `Transport` interface. Nearby remains; SMS is the GSM radio leg (text messages, ≤140-char base64 chunks, gateway number in settings); internet is plain HTTP to the ledger. ACKs are relayed like events so any internet node can clear the mesh. The JVM simulator is the proof; phone tests are manual.
-- 2026-11-24 charan: SMS uses `AC1|<msgId>|<idx>/<total>|<base64>` with a 140-char payload (≤160-char SMS), 2 s between sends, and a persisted outbox so a dropped chunk is retried on the next broadcast. ACKs go to the inbound `originatingAddress`, not the configured gateway, and are not added to the seen-set (an ACK can arrive before its event).
-- 2026-11-25 charan: T15 serves the dashboard from FastAPI itself (`/`, `/static`), so there is no second server or CDN and the demo works offline. `/stats` and `/events/recent` are read-only additions. USB testing uses `adb reverse tcp:8000 tcp:8000` plus the app's "Use USB" button (`http://127.0.0.1:8000`); Wi-Fi phones keep using the laptop LAN IP.
-- 2026-11-25 charan: T16 makes `LedgerSettings` the only ledger host on Android; `PriceCache` no longer stores a URL. Discovery order is saved → USB loopback → emulator host → UDP broadcast to port 8100 with the token `AGRICHAIN_DISCOVER`; the ledger replies `{"service":"agrichain","baseUrl":"http://<lan-ip>:<port>"}` and the app saves the first URL whose `/health` returns 200. Loopback and Wi-Fi/Ethernet/cellular/VPN count as usable transports for HTTP uploads, because `adb reverse` has no validated internet.
-- 2026-11-25 Laasya: audit v2 keeps the signed event fields unchanged and derives the chain key as `(batchId, actorId, stream)` (`trace` for GPS, `main` otherwise). `chainSeq`/`receivedAt` are server metadata, not signed. This fixes C2 without re-signing offline events and keeps the v1 canonical test vector valid.
-- 2026-11-25 Laasya: `BIND` is a `main`-chain event signed by the current batch owner; the latest BIND wins and `boxId:null` unbinds. GPS/TAMPER require a bound box, REGISTER is farmer-only, TRANSFER/BARTER are holder-only, DELIVER is bound box or holder. This is the C1/C3 permission matrix.
-- 2026-11-25 Laasya: `POST /actors` and `/admin/*` require `X-Admin-Token`; `AGRICHAIN_DEV=1` supplies `dev-admin-token` for local demos. `/events` stays signature-authorized. `/actors` and `/events` get a per-IP rate limit. This is the H1/M9 mitigation; key recovery remains a demo limitation.
-- 2026-11-25 Laasya: v2 canonical JSON is UTF-8 with ASCII keys and raw non-ASCII values; integers are signed 64-bit and floats are rejected. `contracts/vectors.json` is the single source for Python/Kotlin parity, including Telugu, emoji, `/`, `<>` and quotes (M1/T17).
-- 2026-11-25 Laasya: `PRICE` and the `market` batch are removed. `GET /trades` returns the median of the last 20 priced TRANSFERs (`method:"median20"`), excludes self-trades and non-positive prices, and reports `byGrade`. The UI calls it a reported token price, not mandi data (C4/M8/T18).
-- 2026-11-25 Laasya: TAMPER carries `traceHead` plus `lastLat`/`lastLon`; kinds add `gps_off`/`mock_location`/`power`. GPS logs on 20 m movement or 60 s heartbeat, whichever comes first. Buyer summaries expose `heartbeatGaps`/`mockCount`/`eventCount` (M2/M3/T22).
-- 2026-11-25 Laasya: SMS v3 is a CRC-checked binary envelope with an 8-hex msgId and ≤140-char base64url chunks. ACKs are signed and only clear events actually sent to that peer; `seenEvents`/`seenEnvelopes`/`sentTo`/`acked` are persisted. Gateway ACKs only after 201/idempotent success (H6/M4/T21).
-- 2026-11-25 Laasya: `/ledger/root` signs a Merkle root over all event hashes with a node P-256 key; `ledger/mirror.py` compares roots from two nodes and exits non-zero on divergence. Clients pin the last root. This is the H2 mitigation (T23).
-- 2026-11-25 Laasya: phone-dependent checks are listed in “Device test checklist”. No phone is attached to this workstation, so D1–D9 stay `pending`; code/tests that run on the JVM/Python are still verified locally.
-- 2026-11-25 charan: audit round 2 reuses T15-T24. The pre-audit T15/T16 (laptop runner, auto-detect) remain complete in git history; new work uses suffixed branches such as `task-T16-device-readiness-charan`.
-- 2026-11-25 charan: T16 keeps one runtime permission list in `APP/core/Permissions.kt`; MainActivity requests it and names every denial. The box runs `GpsRecorder` and `TamperDetector` in `BoxService` (foreground type location + partial wake lock) through the shared `BoxEngine`, so closing the activity or turning the screen off does not stop logging. SMS uses the default SMS subscription and `SmsStatusReceiver` logs the carrier sent/delivered result. Every log tag is `AgriChain`. `scripts/dev.sh` is the adb cheat sheet; `--es openBox <uuid> --ez autoStart true` and `--ez openMesh true --ez autoStart true` on MainActivity are dev-only launch hooks.
-- 2026-11-25 Laasya: T19 implements the v2 contract without changing signed bytes. `events` gains `stream`/`chain_seq`/`received_at`; the chain key is `(batch_id, actor_id, stream)` and `chain_seq` starts at 1 per chain. Opening a v1 database migrates rows by assigning `stream` from the event type and numbering each actor's chain, but it does not rewrite old `prevHash` values, so pre-v2 rows stay readable while `/verify` may report a legacy chain as broken. `demo/seed.py` and `tools/ledger.sh` were updated for admin-token registration because the demo must keep working end to end.
-- 2026-11-25 Laasya: T17 puts the parity vectors in `contracts/vectors.json` and makes `canonical_json` the one Python encoder (`canonical_event` delegates to it). Kotlin now emits raw UTF-8 values and standard control escapes instead of rejecting non-ASCII. The AndroidKeyStore instrumented leg is not claimed without a phone.
-- 2026-11-25 Laasya: T23 signs `{height,eventCount,root,ts,nodeId,pubKey}` as canonical JSON with the node's P-256 key. `root` is a Merkle root over `events.hash` in `seq` order (odd nodes are promoted by duplicating the last node; empty is 64 zeros), `height` is the max `seq`, and `nodeId` is the first 16 hex of SHA-256(SPKI). The node key lives at `ledger/node_key.pem` or `AGRICHAIN_NODE_KEY`; it is not committed. `mirror.py` treats a signature failure as exit 2 and a root/height/eventCount mismatch as exit 1.
-- 2026-11-25 charan: T25 adds Meshtastic LoRa as a fourth transport behind the shared `Transport` interface. Chunking uses prefix `MC1|<8hexId>|<idx>/<total>|<base64>` (distinct from SMS `AC1`), max 210 chars per chunk so the full Meshtastic frame stays ≤231 bytes. Binding uses `IMeshService` AIDL via reflection to avoid AIDL-generated stub on the compile classpath; private portnum 257 (range 256–511). `MeshtasticTransport` runs in stub mode on the JVM (no Android context) so unit tests exercise chunking, reassembly and dedup without hardware. India frequency: **865–867 MHz** only (IN region setting). Ruled out: Bridgefy/Briar/Bitchat (Indian I4C takedown notices, July 2026), MeshCore (incompatible with Meshtastic), OpenMANET (Morse Micro HaLow hardware unavailable in India). Real LoRa device test (D10) requires two 865 MHz Meshtastic boards and is marked pending.
-- 2026-11-25 charan: T26 adds a clean-room BLE GATT chat transport behind `Transport`; chat lives in the relay screen, not the launcher. The BitChat Android repo is GPL-3.0 (despite a public-domain claim in its README) and agri-chain has no license file, so no BitChat code is copied and the wire format is intentionally **not** BitChat-compatible; only the link-layer architecture is borrowed (advertise/scan one service, one characteristic, lower-hash central election, fragmentation, TTL relay). Chat envelopes are signed (`k:"C"`, TOFU key) but not encrypted, and are restricted to Wi-Fi/BLE/Nearby; they never enter the ledger outbox, SMS or LoRa. Waiting messages are persisted and re-signed when a peer appears. The I4C takedown risk from T25 remains a deployment decision, not a code decision.
-- 2026-11-26 charan: v3 replaces the per-actor chain model with independent client-signed messages ordered only by the ledger. Every arrival is stored with a ledger seq and status; `msgId` is the idempotency key. The old `/events` path and `mesh/` package remain until T38 so v2 demos keep working.
-- 2026-11-26 charan: v3 phases map to T29-T40 because T26-T28 already hold the chat-era relay. P0=T29, P1=T30, P2=T31, P3=T32, P4=T33, P5=T34, P6=T35, P7=T36, P8=T37, P9=T38, P10=T39, P11=T40. This avoids reusing done task IDs.
-- 2026-11-26 charan: `contracts/vectors.json` is renamed to `contracts/event-vectors.json` for the frozen v2 canonical-JSON suite; the new binary v3 vectors take the canonical `contracts/vectors.json` name. `contracts/ref/codec.py` is the reference encoder; Python, ledger and Kotlin tests all read the same v3 vectors.
-- 2026-11-26 charan: v3 wire rules are fixed: big-endian, message <= 198 bytes, envelope = ttl || message <= 199, 8-byte actor ids from SHA-256(compressed P-256 key), 12-byte msgId from the pre-signature bytes, raw 64-byte ECDSA r||s, integer paise/kg. These are contract changes; `MESSAGE_SPEC.md` is authoritative.
-- 2026-11-27 charan: T31 stores a pending message's arrival ledger hash with status byte 3 and never rewrites it. `v3_messages.ingest_status` keeps the arrival status for verifiers; resolving the dependency updates `status`/`reason`, emits a new signed RECEIPT to the outbox, and leaves the hash chain/checkpoints intact. `GET /v3/messages` exposes both `status` and `arrivalStatus`.
-- 2026-11-27 charan: the checkpoint payload is `b"AC3-CHKPT" || seq_u32_be || merkleRoot32`; the Merkle tree is SHA-256 over sorted ledger-hash leaves with the last node promoted on odd levels (empty root = SHA-256("")). The periodic writer checkpoints every 20 messages or 60 s, and `GET /v3/checkpoint` always returns a checkpoint covering the current head (creating one if the head moved).
-- 2026-11-27 charan: rate-limited messages (`reason=10`) are retryable and are **not** stored, unlike other rejections. Actor limits are applied only after the signature verifies so a forged `fromId` cannot burn another actor's allowance; the per-IP limit is applied first. The ledger key is generated at `ledger/keys/ledger_key.pem` (gitignored, override `AGRICHAIN_V3_KEY`) and its compressed pubkey/ledgerId are exposed at `GET /v3/ledger` for pinning.
-- 2026-11-27 charan: v3 prices are the median of the last 20 trades in 30 days, at most 3 per `(seller,buyer)` pair; 1-2 trades use the latest trade, and no trades use the admin seed. A `PRICE_TABLE` version bumps only when the published rows change; rows are split into parts of <=19 and the `PRICE_BEACON.hash8` covers the concatenated table bodies. This is the T32 contract used by the T31 engine.
-- 2026-11-27 charan: `contracts/MESSAGE_SPEC.md` said `DELIVERED.hasTo = buyer`, but the signed `delivered` vector and the validation rule (“only the buyer, after accept; NOTICE 4 to the seller”) require `toId = seller`. The spec table is corrected to seller; clients must send DELIVERED from buyer to seller.
-- 2026-11-29 charan: T32 adds read-only `GET /v3/orders` and `GET /v3/trades` feeds. Both are projection views over messages the ledger accepted, so they can be rebuilt from the log; filters are `region`/`crop` (joined through the listing), `actor` (buyer or seller), `status` for orders, and `afterSeq`/`limit` for paging. `nextAfterSeq` is the last row's ledger seq, not the message count. Cancelling an accepted order restores the listing quantity but keeps the trade and its published price, since the price table is derived from accepted trades.
-- 2026-11-29 charan: `GET /v3/prices?sinceVersion=N` returns price tables with `version > N` and **beacons with `version >= N`** so a gateway can re-inject its current beacon; a polling client must select the highest returned version instead of assuming element 0 is current. `tools/e2e.py` follows that rule and verifies the beacon hash, signatures, the checkpoint Merkle root and signed outbox items.
-- 2026-11-29 charan: correction to the T31 checkpoint note — the Merkle leaves are the ledger hashes in `seq` order (not sorted); odd levels promote the last node by repeating it. `v3c.merkle_root` is the single implementation and `tools/e2e.py` verifies the endpoint against it.
-- 2026-11-29 charan: T33 relay forwarding keeps the wire contract unchanged. Sparse links relay per-link and exclude the arrival link; a mesh with >=5 links switches to one transport-level broadcast per radio and caps ttl at 5, because the 10k/24h msgId LRU already absorbs the duplicates. Own pending uplinks are never evicted by the 500/72h cap and are re-offered to every new link. Log tag for the v3 relay is `AgriMesh`; private keys are never logged.
-
-- 2026-11-27 charan: T35 keeps SMS separate from the v2 `AC1` format: `AM1:<id6>:<i>/<n>:<base64url>`, <=130-char chunks, <=6 parts, 2 s between sends and a 20-part/min cap. Delivery receipts route back to `SmsStatusReceiver` and the raw receipt is kept on the relay receipt model for the settings UI.
-- 2026-11-27 charan: T36 uses `LM1:<id6>:<i>/<n>:<base64url>` for Meshtastic, capped at 231 bytes per packet with a 3 s gap. The laptop gateway posts whole envelopes to `/v3/messages` and writes `/v3/outbox/pull` items back as frames; regions must be IN (865-867 MHz).
-- 2026-11-27 charan: T37 BLE frames use a 14-byte header (`AB`, version, type, msgId4, index2, total2, length2`) and reassembly is keyed by link/peer id so frames from different links cannot be mixed.
-- 2026-11-27 charan: T39 is custodial but not key-exporting. `HKDF-SHA256(master, phone, "agri-chain-sms-agent-v1")` derives a deterministic P-256 scalar; PINs are PBKDF2-SHA256 hashes and a successful PIN opens a 15-minute session. Replies are <=160 characters so they fit one SMS.
-- 2026-11-27 charan: the v3 outbox is keyed only by its `id` cursor and 72-hour age. A recipient sending a later message must not hide earlier receipts/notices, so the old `last_sent` suppression was removed and the baseline market outbox assertion now passes.
-- 2026-11-27 charan: the v2 ledger API is removed rather than aliased. `ledger/app.py` now only installs `/v3`, `/health` and `/explorer`, with a per-IP `/v3` rate limit; old v2 modules, tests and contract-v2 artifacts are deleted.
-- 2026-11-27 charan: T38 ports batch/box/barter onto v3 client-signed messages. `BATCH_REGISTER`/`BIND` come from `BatchV3Activity`, `TAMPER_ALERT` from `BoxRuntimeV3`, and `BARTER_OFFER`/`BARTER_ACCEPT` from `BarterV3Activity`; all call `RelayRuntime.originate`, so they queue offline and drain over Wi-Fi/BLE/SMS/LoRa. GPS fixes stay local on the phone; only the last fix is carried in `TAMPER_ALERT`, and no v3 GPS wire message is added. The v2 packages and their tests are deleted; `BatchQrCodec` accepts both 24-hex v3 ids and legacy UUIDv4 labels under `agri://batch/`.
-- 2026-11-27 charan: T40 uses `tools/soak.py` for repeatable signed traffic. A one-hour live run is the acceptance soak; `--in-process --minutes 0.1` is only a smoke test. The script never logs private keys and writes a JSON report for evidence. No radio or phone claim is made without quoted `adb devices`/`logcat` output.
-- 2026-11-28 charan: T41 is a presentation-only revert. The public viewer keeps the v3 `/api` proxies, all five feed tabs, the ledger status, auto-refresh and `/explorer` link; only `index.html` and `styles.css` adopt the v2 dashboard shell. No contract or wire-format change.
-- 2026-12-01 charan: T42 keeps both local radios on whenever the relay runs; the stored `bleEnabled` flag remains only for settings compatibility, and the BLE switch is shown checked/disabled. Live re-discovery never swaps to a different ledger key: if `/v3/ledger` is unavailable or returns another key, the saved host is restored and the running client keeps its current host.
-- 2026-12-01 charan: the Agmarknet mandi feed is advisory only. It is fetched by the web viewer, always labelled `advisory` with a disclaimer, and has no path into signed `/v3/prices`, orders or trades. Without `DATA_GOV_IN_API_KEY` it serves clearly marked demo rows rather than pretending to be live data.
+- 2026-12-19 charan: CircuLoop is based on the v2-era hash-chained code line (`v0.3`) because contracts v1 require a SHA-256 chain per lot, `409 prev_mismatch`, offline SQLite outbox, Nearby + SMS relay, `ledger/tokens.py` and the simulated rates feed. The later v3 ledger-orderer line (`main`) is not part of this product and stays on `agri-chain`.
+- 2026-12-19 charan: Product/package rename is `AgriChain`/`com.agrichain` → `CircuLoop`/`com.circuloop`; app name, theme, root project, log tags, discovery service/token, env vars (`CIRCULOOP_*`), default ledger DB (`ledger/circuloop.db`), SharedPreferences (`circuloop_*`), SQLite outbox (`circuloop_sync.db`), QR scheme `circuloop://lot/` and SMS prefix `CL1|` are renamed. Version starts at `0.1` (`versionCode 1`).
+- 2026-12-19 charan: Contracts v1 are frozen in this README. The T1 scaffold keeps the legacy v2 field names (`batchId`, `crop`, `grade`, `farmer`/`buyer`) in existing code so the existing 32 ledger and Android tests pass after the rename; T2–T4 migrate the live wire/data code to the frozen CircuLoop names (`lotId`, `material`, `condition`, `generator`/`collector`/`processor`). Do not add aliases or backward-compatibility branches.
+- 2026-12-19 charan: 1 token = 1 kg of recoverable material. `pricePerKgPaise` on TRANSFER is the buyback price; the rates feed is a separate signed `PRICE` stream on the pseudo-lot `rates` (T6 re-skins `ledger/prices.py`, replacing mandi crops with the eight materials).
+- 2026-12-19 charan: Hierarchy routing is a pure function with the fixed preference `reuse > repair > remanufacture > recycle > dispose`. Condition gates the top routes and each material has a supported-route list; T2 implements the same table in Python and Kotlin.
+- 2026-12-19 charan: SMS carries `REGISTER`, `TRANSFER`, `TAMPER`, `DELIVER`, `LISTING`, `PICKUP_REQUEST`, `PICKUP_ACCEPT` only; GPS never goes over SMS. This keeps the low-connectivity collector flow complete without leaking route traces over GSM text.
+- 2026-12-19 charan: Impact CO2 factors are illustrative static planning values (`factorsVersion: "illustrative-v1"`), documented in the contract; they are not an LCA claim. Formula and rounding are fixed in contracts v1.
+- 2026-12-19 charan: `BARTER` is a material-for-service swap (for example a used appliance for repair credit); `PRICE` uses `lotId="rates"`; `/match` distances are integer metres rounded half up.
+- 2026-12-19 charan: The old AgriChain demo seed is removed (`demo/README.md` points to T7). No agri crop/mandi demo story remains; the legacy prices seed is explicitly scheduled for replacement in T6.
 
 ## Blockers
 
-- **No Android phone attached.** `adb devices -l` output (2026-11-27): `List of devices attached` with no device rows. D1–D11 and all v3 Wi-Fi/SMS/BLE/LoRa checks are pending; do not claim them as verified without quoted `adb`/`logcat` output.
-- **T16 is charan's.** T20/T22 need his foreground location service, API-level permission flow and `scripts/dev.sh`. Coordinate before touching `APP/box/`, `AndroidManifest.xml` or `android/app/build.gradle.kts`.
-- **T17 instrumented test needs a phone + `adb reverse tcp:8000 tcp:8000`.** The JVM/Python parity suite runs without one; the AndroidKeyStore test is written but cannot be marked passed until D2/D4 are run.
-- **Physical provenance (H4) and production TLS (M9) are not demo features.** The QR is copyable; the demo runs cleartext on a trusted LAN/USB. The runbook requires a TLS reverse proxy and a signed one-time QR for production.
-- **Barter is still an overlay, not escrow (H5).** `/verify` includes it, but cross-chain atomicity/escrow is documented as a limitation, not implemented in the demo.
-- **Key recovery (H1) is not implemented.** A lost AndroidKeyStore key means a lost actor identity/balance; the demo re-registers a new actor. Production needs recovery/revocation.
-- **SMS volume/policy (M5).** India P2P daily limits and Play SMS-permission policy must be checked before a field pilot; the demo uses a configured gateway phone.
-- Teammates need JDK 17 and the Android SDK (build-tools 35+, platform 36) to build the app.
-- **OEM battery killers are unverified.** Xiaomi/Samsung/OnePlus and other skins can stop the `AgriMesh` foreground relay service; the runbook below is a manual checklist, not a device claim.
+- **No Android phone attached.** JVM tests and the ledger suite run locally; SMS/Nearby/box device checks remain manual and must not be marked verified without quoted `adb`/`logcat` output.
+- **T1 scaffold vs frozen names.** Existing code still uses the legacy v2 field names until T2–T4 migrate them. Do not build new features on the legacy names; follow Contracts v1.
 
-## Demo script and run instructions
+## Demo flow the finished project must support
 
-### T40 v3 runbook (supported)
+1. A household lists old electronics (`REGISTER` + `LISTING`) and gets a recommended route.
+2. `/match` finds a nearby collector; `PICKUP_REQUEST` → `PICKUP_ACCEPT`.
+3. The collector box logs GPS and a contamination flag while offline; events relay over SMS or Nearby to any online phone, which syncs to the ledger.
+4. A repairer `INSPECT`s and re-grades the lot, repairs part (`PROCESS`), and sends the rest to a recycler.
+5. A manufacturer scans the QR and sees the material passport with recycled-content provenance.
+6. The impact dashboard shows kg diverted from landfill and CO2 avoided.
 
-1. Start the v3 ledger: `./tools/ledger.sh` with `AGRICHAIN_DEV=1` (demo admin token `dev-admin-token`).
-2. Preflight on the laptop: `python tools/e2e.py` (expect `PASS: 11 checks`) and `python tools/soak.py --in-process --minutes 0.2 --interval 1 --report soak-smoke.json` (expect `SOAK PASS`). The acceptance run is `python tools/soak.py --base-url http://127.0.0.1:8000 --minutes 60 --interval 10 --report soak-1h.json`; attach the JSON report as evidence. Committed T40 evidence: `docs/soak-smoke.json` (12 cycles) and `docs/soak-1h.json` (359 cycles, 1,033 accepted, 0 rejected).
-3. On each phone, open **AgriMesh Relay** first and start the service. The launcher outbox badge shows signed messages waiting. Ledger host auto-detection uses saved → USB loopback → emulator host → LAN.
-4. **My Crops**: register a batch (24-hex v3 id), show the `agri://batch/<id>` QR, and copy the **Transport box** actor id into **Bind box**. Both messages sign offline and queue in the relay.
-5. **Transport box**: bind the batch id, start GPS, arm sensors, and use **Simulate tamper** for the demo. GPS fixes stay on the phone; `TAMPER_ALERT` carries only the last fix. Keep the relay notification visible when the screen is off.
-6. **Market / Orders / Signed prices**: create a listing with the batch id, accept the order, mark delivered (buyer → seller), then verify the signed price version and outbox receipts/notices.
-7. **Barter**: create an offer, share the offer id and your actor id with the second farmer, and accept from the other phone with those two ids.
-8. Verify on the laptop: `GET /v3/messages`, `/v3/orders`, `/v3/trades`, `/v3/prices`, `/v3/checkpoint`. For a device/radio claim, quote the matching `adb devices -l` and `logcat -s AgriMesh` output; never claim a phone check from a JVM test.
-
-**Battery-killer guidance for rehearsal** (manual checklist, not verified on hardware):
-
-- Xiaomi/Redmi/POCO: enable **Autostart**, set battery saver to **No restrictions**, allow background location, and lock AgriChain in recent apps.
-- Samsung: Settings → Battery → Battery usage → AgriChain → **Unrestricted**; turn off **Put unused apps to sleep** and allow background location.
-- OnePlus/Oppo/Realme: disable battery optimisation, enable **Auto Launch**, allow background data and location.
-- Pixel/stock Android: battery optimisation **Don't optimize**; location **Allow all the time**. Disable Adaptive Battery and Data Saver for the demo.
-- After screen-off and 30 minutes, confirm `logcat -s AgriMesh` still shows relay pings/outbox drains. OEM ROMs vary; record the vendor/OS and the quoted log before marking a device check done.
-
-**Known limits**: no v3 GPS wire message; no escrow for barter; no key recovery/revocation; cleartext LAN/USB only unless a TLS reverse proxy is added; QR is copyable; SMS volume/Play policy and India LoRa band rules need pilot approval; the 60-minute live soak passed (`docs/soak-1h.json`), but all radio device checks and the OEM battery rehearsal are pending.
-
-Historical T24/v2 runbook below is retained for audit only. v2 `/events` endpoints and the old Android screens are removed; these steps are **not** the supported demo. Every task must serve the v3 flow above:
-
-1. Start the v2 ledger with `AGRICHAIN_DEV=1` (admin token `dev-admin-token`); register farmer, buyer and box actors while online.
-2. Farmer registers a batch (max 100000 kg) → QR shown; box scans the QR.
-3. Farmer taps **Authorize box** → signed `BIND` on the farmer's `main` chain. The box now has its own `trace`/`main` chains.
-4. Box goes offline; GPS points (20 m / 60 s) and tamper events are signed and queued. TAMPER carries `traceHead` + last fix; mock/power/gps-off are flagged.
-5. Box reaches an online phone; per-chain sync posts events. `unbound_box`/`batch_unknown`/`prev_mismatch` retry; the farmer's chain is never blocked by the box's chain.
-6. Buyer scans the QR → verifies hashes/signatures/chains/BIND locally, sees route, tamper list, `heartbeatGaps`/`mockCount` and the reported token price (`median20`).
-7. Farmer makes a barter offer; second farmer accepts; the token-price chart shows the median of the last 20 priced transfers, never mandi data.
-
-Run (updated as tasks land):
+## Run instructions
 
 ```bash
-# Ledger + dashboard (T4, T15). Auto-creates .venv if deps are missing.
-# Local demo defaults AGRICHAIN_DEV=1 (admin token dev-admin-token); set
-# AGRICHAIN_DEV=0 to close actor registration.
-./tools/ledger.sh
+# Ledger + dashboard (auto-creates .venv if deps are missing).
 # Dashboard: http://localhost:8000/  ·  API docs: /docs
-# LAN phones: use the printed http://<laptop-ip>:8000 URL, or let the app auto-detect
-# it over UDP 8100 (disable the responder with AGRICHAIN_DISCOVERY=0).
+# Default DB: ledger/circuloop.db. Disable UDP discovery with CIRCULOOP_DISCOVERY=0.
+./tools/ledger.sh
 
-# USB phone (T15, T16): build, install, adb reverse, grant permissions, launch.
-./tools/dev.sh            # starts the ledger too; Ctrl-C stops it
-# Or run ./tools/ledger.sh in one terminal and ./tools/phone.sh in another.
-# In the app: "Auto-detect ledger" on the launcher (or Ledger sync → "Use USB").
-# The app probes saved → 127.0.0.1 (USB) → 10.0.2.2 (emulator) → LAN and keeps the
-# first healthy /health. Token price, sync, buyer and box all share that saved host.
-# adb reverse maps phone 127.0.0.1:8000 to this laptop; Wi-Fi is not needed.
-# adb cheat sheet (install / reverse / logs / grant / ui): ./scripts/dev.sh help
-
-# Ledger tests
+# Ledger tests (32 passed at T1)
+python3 -m venv .venv
+. .venv/bin/activate
 pip install -r ledger/requirements-dev.txt
-cd ledger && python3 -m pytest -q
+cd ledger && python -m pytest -q
 
-# Android skeleton (T1). JDK 17 + SDK 36 required.
-cd android && ./gradlew installDebug
-# Default ledger URL for emulator: http://10.0.2.2:8000; use the laptop LAN IP on phones.
-
-# Transport box (T6)
-# Launcher → "This is the transport box".
-# 1. Set the ledger URL, tap "Register box online" (POST /actors).
-# 2. Scan the farmer's batch QR, then "Bind" (GET /batches/{id} → lastHash).
-# 3. "Start logging"; each GPS fix is signed and hash-chained locally. Logging runs in a
-#    location foreground service with a partial wake lock, so the screen can go off.
-#    "Stop logging" ends the service.
-
-# Tamper detection (T7)
-# After binding, tap "Arm tamper detection".
-#  - Movement (accelerometer), light and proximity changes sign TAMPER events automatically.
-#  - "Set 200 m geofence here" anchors a fence at the current fix; keep GPS logging on
-#    so each fix is checked against it.
-#  - "Simulate tamper (demo)" emits a TAMPER event without touching the sensors.
-
-# Token price (T18)
-# Launcher → "Token price"; pick a crop. GET /trades returns the median of the last
-# 20 priced TRANSFERs (self-trades excluded) plus byGrade, method "median20". This is
-# reported token data, not mandi data; the last successful response is cached offline.
-
-# Buyer history (T8)
-# Buyer → set the ledger host (LAN IP on a phone), scan the farmer QR or paste a batch id.
-# First load needs the ledger; the last summary is then cached for offline viewing.
-
-# Barter (T10)
-# Both farmers must be registered and own batches on the ledger.
-# Farmer → Barter: pick a batch, enter give/want kg plus the counterparty batch uuid and
-# actor id, then "Create offer". The counterparty opens Barter and taps "Accept".
-# Balances on both batch summaries swap; the offerer can Cancel while it is open.
-
-# Offline sync (T11)
-# Launcher → "Ledger sync": set the host, "Register actors" once, then "Sync events".
-# Farmer REGISTERs and box GPS/TAMPER events are queued locally and uploaded in chain
-# order. A 409 prev_mismatch refetches the head and retries; the log names rejects.
-
-# Mesh relay + SMS radio leg (T14)
-# Every phone: Launcher → "Mesh relay", save the gateway phone number, grant SMS + Nearby.
-# Radio-only phone: no ledger host needed; REGISTER/TRANSFER/TAMPER/DELIVER events are
-# chunked into text SMS to the gateway. GPS is never sent over SMS (Nearby/internet only).
-# Gateway phone: set the ledger host and keep it online; it reassembles chunks, POSTs to
-# the ledger (idempotent by eventId) and broadcasts ACK, which clears the sender's outbox.
-# Nearby works phone-to-phone with no SIM; the same outbox feeds every transport.
-# Manual 2-phone test: B (gateway) online + ledger host + Start; A radio-only registers a
-# batch, opens Mesh relay, sends; B logs "accepted N" and "uploaded N"; A pending → 0;
-# GET /batches/{id} shows the events. Send the same envelope twice: the ledger count must
-# not change. Emulator: copy/paste the envelope between Mesh relay screens.
-
-# Full demo seed (T13)
-# With the ledger running:
-python3 demo/seed.py --base-url http://127.0.0.1:8000
-# Prints batch A/B ids, the QR payload and the demo actors for the Buyer screen.
-
-# Unit tests (canonical event hash, QR codec, box events, buyer history, barter, sync, mesh, SMS)
+# Android unit tests (JDK 17 + Android SDK platform 36 + build-tools 35)
+export JAVA_HOME="$HOME/.local/opt/jdk-17.0.21+9"
+export ANDROID_HOME=/path/to/android-sdk
 cd android && ./gradlew testDebugUnitTest
 
-# v2 ledger with admin-token registration (T19)
-AGRICHAIN_DEV=1 AGRICHAIN_ADMIN_TOKEN=dev-admin-token ./tools/ledger.sh
-# The app's Ledger sync screen stores the same admin token for "Register actors".
+# Build/install on a USB phone (optional; needs adb + device)
+./tools/phone.sh
 
-# Canonical JSON parity vectors (T17): Python and Kotlin read contracts/vectors.json
-cd ledger && python3 -m pytest -q tests/test_vectors.py
-cd ../android && ./gradlew testDebugUnitTest --tests 'com.agrichain.core.CanonicalVectorsTest'
-
-# Instrumented AndroidKeyStore signing test (needs a phone + adb reverse)
-adb reverse tcp:8000 tcp:8000
-cd android && ./gradlew connectedDebugAndroidTest
-
-# Signed root + mirror (T23)
-curl -s http://127.0.0.1:8000/ledger/root
-python3 ledger/mirror.py --primary http://127.0.0.1:8000 --secondary http://127.0.0.1:8001
-
-# Device-only checks are D1–D9 in “Device test checklist”. They stay pending until a phone
-# is attached; never mark them done without quoting adb/logcat output.
+# Demo seed + script: T7 (demo/README.md placeholder until then).
 ```
 
-### Optional public web viewer (T27)
-
-```bash
-./deploy/serve-linux.sh          # ledger :8000 + viewer :8080
-docker compose -f deploy/docker-compose.yml up --build   # or Docker
-```
-
-Read-only dashboard and v3 explorer at `http://<host>:8080/` and `/explorer`; it proxies the signed v3 feeds and never writes messages. The redundant USB presets were dropped because `tools/phone.sh` covers USB.
-
-The dashboard also shows an **advisory** mandi panel from Agmarknet via `data.gov.in`. It is explicitly not signed and never feeds `/v3/prices`, orders or trades: set `DATA_GOV_IN_API_KEY` to fetch live quotes, otherwise it shows clearly labelled demo rows. The signed token price remains the median of the last 20 priced transfers (`median20`).
-
-### Production runbook (M9 TLS & M10 privacy)
-
-- **TLS & admin hardening (M9):** In production, run Uvicorn bound to `127.0.0.1:8000` behind a TLS reverse proxy (Caddy or nginx), set `AGRICHAIN_DEV=0` with a high-entropy `AGRICHAIN_ADMIN_TOKEN`, keep `AGRICHAIN_DISCOVERY=0`, and build Android release APKs with `usesCleartextTraffic=false`.
-- **Route privacy & DPDP (M10):** Exact 6-decimal GPS traces reveal farm and warehouse locations. The local demo keeps exact coordinates for route verification; before a field pilot, obtain consent/notice for transporter location logging and serve coarse-rounded coordinates (e.g. 2-3 decimals) or role-gated `/batches/{id}/route` access to unauthenticated buyers.
+USB / LAN notes: `adb reverse tcp:8000 tcp:8000` lets the app reach `http://127.0.0.1:8000`; emulators use `http://10.0.2.2:8000`; LAN phones auto-detect the ledger over UDP 8100 or take the printed LAN URL. The transport box, mesh relay and sync screens are under the launcher; the collector box logs GPS/contamination offline and relays via Nearby/SMS to the first online phone, which syncs to the ledger.

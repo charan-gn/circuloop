@@ -1,8 +1,8 @@
 """UDP discovery so the Android app can find this ledger on the LAN.
 
-The app broadcasts ``AGRICHAIN_DISCOVER`` to UDP 8100; we answer with the
+The app broadcasts ``CIRCULOOP_DISCOVER`` to UDP 8100; we answer with the
 ledger's HTTP URL. No dependency, no mDNS, and it can be disabled with
-``AGRICHAIN_DISCOVERY=0``.
+``CIRCULOOP_DISCOVERY=0``.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import os
 import socket
 import threading
 
-PROBE = b"AGRICHAIN_DISCOVER"
+PROBE = b"CIRCULOOP_DISCOVER"
 DEFAULT_PORT = 8100
 
 
@@ -29,7 +29,7 @@ def lan_ip() -> str:
 def reply_for(data: bytes, base_url: str) -> bytes | None:
     if data.strip() != PROBE:
         return None
-    return json.dumps({"service": "agrichain", "baseUrl": base_url}).encode("utf-8")
+    return json.dumps({"service": "circuloop", "baseUrl": base_url}).encode("utf-8")
 
 
 class DiscoveryResponder:
@@ -50,7 +50,7 @@ class DiscoveryResponder:
     def start(self) -> "DiscoveryResponder":
         self._thread = threading.Thread(
             target=self._serve,
-            name="agrichain-discovery",
+            name="circuloop-discovery",
             daemon=True,
         )
         self._thread.start()
@@ -80,9 +80,9 @@ class DiscoveryResponder:
 
 
 def start_discovery(http_port: int) -> DiscoveryResponder | None:
-    if os.environ.get("AGRICHAIN_DISCOVERY", "1") == "0":
+    if os.environ.get("CIRCULOOP_DISCOVERY", "1") == "0":
         return None
-    port = int(os.environ.get("AGRICHAIN_DISCOVERY_PORT", DEFAULT_PORT))
+    port = int(os.environ.get("CIRCULOOP_DISCOVERY_PORT", DEFAULT_PORT))
     try:
         return DiscoveryResponder(http_port, port).start()
     except OSError:

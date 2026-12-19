@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AgriChain"
+rootProject.name = "CircuLoop"
 include(":app")

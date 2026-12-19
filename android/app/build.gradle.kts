@@ -4,15 +4,15 @@ plugins {
 }
 
 android {
-    namespace = "com.agrichain"
+    namespace = "com.circuloop"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.agrichain"
+        applicationId = "com.circuloop"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.7"
+        versionCode = 1
+        versionName = "0.1"
     }
 
     buildTypes {
@@ -33,10 +33,6 @@ android {
     buildFeatures {
         viewBinding = true
     }
-
-    sourceSets {
-        getByName("test").resources.srcDir(rootProject.file("../contracts"))
-    }
 }
 
 dependencies {
@@ -48,9 +44,7 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("com.google.android.gms:play-services-nearby:19.1.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     // Real org.json on the JVM test classpath; android.jar only stubs it.
     testImplementation("org.json:json:20240303")
 }

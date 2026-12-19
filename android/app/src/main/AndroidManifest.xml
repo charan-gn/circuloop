@@ -6,31 +6,12 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <uses-permission
-        android:name="android.permission.BLUETOOTH_SCAN"
-        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
-    <uses-permission
-        android:name="android.permission.NEARBY_WIFI_DEVICES"
-        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
-
-    <!-- Meshtastic companion app visibility (Android 11+). -->
-    <queries>
-        <package android:name="com.geeksville.mesh" />
-    </queries>
 
     <uses-feature
         android:name="android.hardware.camera"
@@ -40,21 +21,16 @@
         android:name="android.hardware.location.gps"
         android:required="false" />
 
-    <uses-feature
-        android:name="android.hardware.telephony"
-        android:required="false" />
-
     <application
         android:allowBackup="true"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AgriChain"
+        android:theme="@style/Theme.CircuLoop"
         android:usesCleartextTraffic="true">
 
         <activity
             android:name=".MainActivity"
-            android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -62,67 +38,68 @@
         </activity>
 
         <activity
-            android:name=".relay.BatchV3Activity"
+            android:name=".ui.FarmerActivity"
             android:exported="false"
-            android:label="Crop batches" />
+            android:label="Farmer" />
 
         <activity
-            android:name=".relay.BatchQrV3Activity"
+            android:name=".ui.BuyerActivity"
+            android:exported="false"
+            android:label="Buyer" />
+
+        <activity
+            android:name=".batch.RegisterBatchActivity"
+            android:exported="false"
+            android:label="Register batch" />
+
+        <activity
+            android:name=".batch.BatchQrActivity"
             android:exported="false"
             android:label="Batch QR" />
 
         <activity
-            android:name=".relay.BarterV3Activity"
+            android:name=".qr.ScanActivity"
+            android:exported="false"
+            android:label="Scan batch QR" />
+
+        <activity
+            android:name=".buyer.BuyerHistoryActivity"
+            android:exported="false"
+            android:label="Batch history" />
+
+        <activity
+            android:name=".barter.BarterActivity"
             android:exported="false"
             android:label="Barter" />
 
         <activity
-            android:name=".relay.BoxV3Activity"
+            android:name=".box.BoxActivity"
             android:exported="false"
             android:label="Transport box" />
 
         <activity
-            android:name=".relay.RelayActivity"
+            android:name=".prices.PricesActivity"
             android:exported="false"
-            android:label="AgriMesh relay" />
+            android:label="Mandi prices" />
 
         <activity
-            android:name=".relay.MarketActivity"
+            android:name=".data.SyncActivity"
             android:exported="false"
-            android:label="Market" />
+            android:label="Ledger sync" />
 
         <activity
-            android:name=".relay.OrdersActivity"
+            android:name=".mesh.MeshActivity"
             android:exported="false"
-            android:label="Orders" />
-
-        <activity
-            android:name=".relay.PricesV3Activity"
-            android:exported="false"
-            android:label="Signed prices" />
-
-        <activity
-            android:name=".relay.SettingsV3Activity"
-            android:exported="false"
-            android:label="v3 settings" />
+            android:label="Mesh relay" />
 
         <receiver
-            android:name=".relay.SmsReceiver"
+            android:name=".mesh.SmsReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_SMS">
             <intent-filter android:priority="999">
                 <action android:name="android.provider.Telephony.SMS_RECEIVED" />
             </intent-filter>
         </receiver>
-
-        <receiver
-            android:name=".relay.SmsStatusReceiver"
-            android:exported="false" />
-
-        <service
-            android:name=".relay.RelayService"
-            android:exported="false"
-            android:foregroundServiceType="connectedDevice" />
     </application>
 
 </manifest>

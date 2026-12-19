@@ -1,7 +1,6 @@
 # Android
 *.iml
 .gradle/
-.kotlin/
 local.properties
 .idea/
 build/
@@ -22,7 +21,9 @@ venv/
 *.db
 *.sqlite3
 *.log
-ledger/keys/
 
 # OS
 .DS_Store
+
+# Kotlin
+.kotlin/
