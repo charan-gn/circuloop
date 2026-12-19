@@ -2,7 +2,7 @@
   "assets": [
     {
       "encoding": {
-        "file": "/workspaces/circuloop/.dart_tool/hooks_runner/shared/sqlite3_connection_pool/build/6b4ebf10e7/libsqlite3_connection_pool.so",
+        "file": "/home/charan/circuloop/.dart_tool/hooks_runner/shared/sqlite3_connection_pool/build/6b4ebf10e7/libsqlite3_connection_pool.so",
         "id": "package:sqlite3_connection_pool/sqlite3_connection_pool.dart",
         "link_mode": {
           "type": "dynamic_loading_bundle"
@@ -13,5 +13,5 @@
   ],
   "assets_for_linking": {},
   "status": "success",
-  "timestamp": "2026-12-19 12:21:21.000"
+  "timestamp": "2026-12-19 23:34:31.000"
 }

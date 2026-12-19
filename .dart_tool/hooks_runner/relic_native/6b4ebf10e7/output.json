@@ -2,7 +2,7 @@
   "assets": [
     {
       "encoding": {
-        "file": "/home/codespace/.pub-cache/hosted/pub.dev/relic_native-2.0.0/binary/linux-x64/librelic_native.so",
+        "file": "/home/charan/.pub-cache/hosted/pub.dev/relic_native-2.0.0/binary/linux-x64/librelic_native.so",
         "id": "package:relic_native/relic_native.dart",
         "link_mode": {
           "type": "dynamic_loading_bundle"
@@ -13,8 +13,8 @@
   ],
   "assets_for_linking": {},
   "dependencies": [
-    "/home/codespace/.pub-cache/hosted/pub.dev/relic_native-2.0.0/binary/linux-x64/librelic_native.so"
+    "/home/charan/.pub-cache/hosted/pub.dev/relic_native-2.0.0/binary/linux-x64/librelic_native.so"
   ],
   "status": "success",
-  "timestamp": "2026-12-19 12:21:23.000"
+  "timestamp": "2026-12-19 23:34:32.000"
 }

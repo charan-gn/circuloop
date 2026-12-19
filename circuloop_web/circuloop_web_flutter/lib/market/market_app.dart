@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 
 import '../listings_repository.dart';
 import 'nearby_api.dart';
+import 'profile_store.dart';
 
 // ───────────────────────────── palette ─────────────────────────────
 const _forest = Color(0xFF0C3B2E);
@@ -159,8 +160,16 @@ const _s = <String, List<String>>{
   'message': ['Message seller', 'विक्रेता को संदेश', 'విక్రేతకు సందేశం'],
   'posted_ago': ['Posted', 'पोस्ट किया', 'పోస్ట్ చేయబడింది'],
   'messages': ['Messages', 'संदेश', 'సందేశాలు'],
-  'no_note': ['No note from the seller.', 'विक्रेता का कोई नोट नहीं।', 'విక్రేత నుండి గమనిక లేదు.'],
-  'saved': ['Saved on this device', 'इस डिवाइस पर सहेजा गया', 'ఈ పరికరంలో సేవ్ చేయబడింది'],
+  'no_note': [
+    'No note from the seller.',
+    'विक्रेता का कोई नोट नहीं।',
+    'విక్రేత నుండి గమనిక లేదు.',
+  ],
+  'saved': [
+    'Saved on this device',
+    'इस डिवाइस पर सहेजा गया',
+    'ఈ పరికరంలో సేవ్ చేయబడింది',
+  ],
   'refresh': ['Refresh', 'रीफ़्रेश', 'రిఫ్రెష్'],
 };
 
@@ -217,6 +226,37 @@ String _ago(int epochMs) {
   return '${d.inDays}d';
 }
 
+String _clock(int epochMs) {
+  final d = DateTime.fromMillisecondsSinceEpoch(epochMs);
+  final h = d.hour.toString().padLeft(2, '0');
+  final m = d.minute.toString().padLeft(2, '0');
+  return '$h:$m';
+}
+
+enum _Sort { newest, heaviest, chats }
+
+String _sortLabel(_Sort sort) {
+  switch (sort) {
+    case _Sort.newest:
+      return tr('newest');
+    case _Sort.heaviest:
+      return tr('heaviest');
+    case _Sort.chats:
+      return tr('most_chats');
+  }
+}
+
+IconData _sortIcon(_Sort sort) {
+  switch (sort) {
+    case _Sort.newest:
+      return Icons.schedule_rounded;
+    case _Sort.heaviest:
+      return Icons.scale_rounded;
+    case _Sort.chats:
+      return Icons.chat_bubble_outline_rounded;
+  }
+}
+
 // ─────────────────────────────── app ───────────────────────────────
 
 /// CircuLoop marketplace UI on top of the generated Serverpod client.
@@ -228,11 +268,13 @@ class CircuLoopMarketApp extends StatelessWidget {
     required this.repository,
     this.pollInterval = const Duration(seconds: 3),
     this.nearbyApi,
+    this.profileStore,
   });
 
   final ListingsRepository repository;
   final Duration? pollInterval;
   final NearbyApi? nearbyApi;
+  final ProfileStore? profileStore;
 
   ThemeData _theme() {
     final scheme = ColorScheme.fromSeed(seedColor: _forest).copyWith(
@@ -279,6 +321,7 @@ class CircuLoopMarketApp extends StatelessWidget {
           repository: repository,
           pollInterval: pollInterval,
           nearbyApi: nearbyApi ?? PublicNearbyApi(),
+          profileStore: profileStore,
         ),
       ),
     );
@@ -290,19 +333,23 @@ class _Shell extends StatefulWidget {
     required this.repository,
     required this.pollInterval,
     required this.nearbyApi,
+    this.profileStore,
   });
   final ListingsRepository repository;
   final Duration? pollInterval;
   final NearbyApi nearbyApi;
+  final ProfileStore? profileStore;
 
   @override
   State<_Shell> createState() => _ShellState();
 }
 
 class _ShellState extends State<_Shell> {
-  static final String _senderId = 'web-${Uuid().v4()}';
-  static String _name = '';
-  static final Set<String> _mine = <String>{};
+  late final ProfileStore _store = widget.profileStore ?? PrefsProfileStore();
+  String _senderId = 'web-${Uuid().v4()}';
+  String _name = '';
+  final Set<String> _mine = <String>{};
+  Timer? _saveTimer;
 
   int _tab = 0;
   List<ListingView> _listings = const [];
@@ -310,12 +357,14 @@ class _ShellState extends State<_Shell> {
   String? _error;
   Timer? _timer;
   final _search = TextEditingController();
-  final _nameCtrl = TextEditingController(text: _name);
+  final _nameCtrl = TextEditingController();
   String _filter = 'all';
+  _Sort _sort = _Sort.newest;
 
   @override
   void initState() {
     super.initState();
+    _loadProfile();
     _load();
     final i = widget.pollInterval;
     if (i != null) _timer = Timer.periodic(i, (_) => _load(quiet: true));
@@ -324,9 +373,53 @@ class _ShellState extends State<_Shell> {
   @override
   void dispose() {
     _timer?.cancel();
+    _saveTimer?.cancel();
+    _saveProfile();
     _search.dispose();
     _nameCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadProfile() async {
+    final profile = await _store.load();
+    if (!mounted) return;
+    setState(() {
+      _name = profile.name;
+      _mine.addAll(profile.listingIds);
+      final senderId = profile.senderId;
+      if (senderId != null && senderId.isNotEmpty) _senderId = senderId;
+      if (profile.language >= 0 && profile.language < _langNames.length) {
+        _lang.value = profile.language;
+      }
+    });
+    if (_nameCtrl.text.isEmpty) _nameCtrl.text = _name;
+    if (profile.senderId == null || profile.senderId!.isEmpty) {
+      _saveProfile();
+    }
+  }
+
+  void _saveProfile() {
+    unawaited(
+      _store.save(
+        MarketProfile(
+          name: _name,
+          language: _lang.value,
+          senderId: _senderId,
+          listingIds: {..._mine},
+        ),
+      ),
+    );
+  }
+
+  void _setLanguage(int index) {
+    _lang.value = index;
+    _saveProfile();
+  }
+
+  void _onNameChanged(String value) {
+    setState(() => _name = value.trim());
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 600), _saveProfile);
   }
 
   Future<void> _load({bool quiet = false}) async {
@@ -369,13 +462,16 @@ class _ShellState extends State<_Shell> {
       builder: (_) => _PostSheet(actorName: _name),
     );
     if (draft == null || !mounted) return;
-    if (_name.isEmpty && (draft.actorName ?? '').isNotEmpty) {
-      _name = draft.actorName!.trim();
-      _nameCtrl.text = _name;
+    final postedName = (draft.actorName ?? '').trim();
+    if (postedName.isNotEmpty && postedName != _name) {
+      _name = postedName;
+      _nameCtrl.text = postedName;
+      _saveProfile();
     }
     try {
       final created = await widget.repository.createListing(draft);
       _mine.add(created.listingId);
+      _saveProfile();
       if (!mounted) return;
       setState(
         () => _listings = [
@@ -387,6 +483,23 @@ class _ShellState extends State<_Shell> {
     } catch (e) {
       if (mounted) _snack(describeAppError(e));
     }
+  }
+
+  Future<void> _openDetail(ListingView l) async {
+    final openChat = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) => _ListingDetailSheet(
+        listing: l,
+        onChat: () => Navigator.of(sheetContext).pop(true),
+      ),
+    );
+    if (openChat == true && mounted) _openChat(l);
   }
 
   void _openChat(ListingView l) {
@@ -438,7 +551,7 @@ class _ShellState extends State<_Shell> {
                     selected: _lang.value == i,
                     onTap: () {
                       Navigator.of(sheetContext).pop();
-                      _lang.value = i;
+                      _setLanguage(i);
                     },
                   ),
                 ),
@@ -451,7 +564,7 @@ class _ShellState extends State<_Shell> {
 
   List<ListingView> get _visible {
     final q = _search.text.trim().toLowerCase();
-    return _listings.where((l) {
+    final items = _listings.where((l) {
       if (_tab == 1 && !_mine.contains(l.listingId)) return false;
       if (_filter != 'all' && l.material != _filter) return false;
       if (q.isEmpty) return true;
@@ -460,11 +573,31 @@ class _ShellState extends State<_Shell> {
               .toLowerCase();
       return hay.contains(q);
     }).toList();
+    final compare = switch (_sort) {
+      _Sort.newest => (ListingView a, ListingView b) => b.createdAt.compareTo(
+        a.createdAt,
+      ),
+      _Sort.heaviest => (ListingView a, ListingView b) => b.weightKg.compareTo(
+        a.weightKg,
+      ),
+      _Sort.chats => (ListingView a, ListingView b) => b.messageCount.compareTo(
+        a.messageCount,
+      ),
+    };
+    items.sort(compare);
+    return items;
+  }
+
+  void _clearFilters() {
+    _search.clear();
+    setState(() => _filter = 'all');
   }
 
   Widget _feed() {
     final items = _visible;
     final isMine = _tab == 1;
+    final filtering = _filter != 'all' || _search.text.trim().isNotEmpty;
+    final showResults = !_loading && _error == null;
     return RefreshIndicator(
       onRefresh: _load,
       color: _forest,
@@ -472,33 +605,9 @@ class _ShellState extends State<_Shell> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
         children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: _forest,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.recycling_rounded,
-                  color: _lime,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Text(
-                'CircuLoop',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.3,
-                ),
-              ),
-              const Spacer(),
-              _LangPill(code: _langShort[_lang.value], onTap: _pickLanguage),
-            ],
+          _PageHeader(
+            langCode: _langShort[_lang.value],
+            onLang: _pickLanguage,
           ),
           const SizedBox(height: 20),
           Text(
@@ -521,8 +630,10 @@ class _ShellState extends State<_Shell> {
             _StatsStrip(listings: _listings),
           const SizedBox(height: 16),
           TextField(
+            key: const Key('search-field'),
             controller: _search,
             onChanged: (_) => setState(() {}),
+            textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: tr('search'),
               hintStyle: const TextStyle(
@@ -578,7 +689,15 @@ class _ShellState extends State<_Shell> {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          if (showResults) ...[
+            const SizedBox(height: 14),
+            _ResultsBar(
+              count: items.length,
+              sort: _sort,
+              onSort: (s) => setState(() => _sort = s),
+            ),
+          ],
+          const SizedBox(height: 12),
           if (_loading)
             const Column(
               children: [_SkeletonCard(), _SkeletonCard(), _SkeletonCard()],
@@ -586,13 +705,30 @@ class _ShellState extends State<_Shell> {
           else if (_error != null)
             _ErrorState(message: _error!, onRetry: _load)
           else if (items.isEmpty)
-            _EmptyState(
-              icon: isMine ? Icons.sell_outlined : Icons.storefront_outlined,
-              title: tr(isMine ? 'empty_mine' : 'empty'),
-              subtitle: isMine ? null : tr('empty_sub'),
-              action: isMine
-                  ? null
-                  : FilledButton.icon(
+            filtering
+                ? _EmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: tr('no_matches'),
+                    subtitle: tr('no_matches_sub'),
+                    action: TextButton.icon(
+                      key: const Key('clear-filters-button'),
+                      onPressed: _clearFilters,
+                      icon: const Icon(Icons.filter_alt_off_rounded, size: 18),
+                      label: Text(
+                        tr('clear'),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      style: TextButton.styleFrom(foregroundColor: _forest),
+                    ),
+                  )
+                : _EmptyState(
+                    icon: isMine
+                        ? Icons.sell_outlined
+                        : Icons.storefront_outlined,
+                    title: tr(isMine ? 'empty_mine' : 'empty'),
+                    subtitle: isMine ? null : tr('empty_sub'),
+                    action: FilledButton.icon(
+                      key: const Key('empty-post-button'),
                       onPressed: _post,
                       icon: const Icon(Icons.add_rounded, size: 20),
                       label: Text(
@@ -609,7 +745,7 @@ class _ShellState extends State<_Shell> {
                         ),
                       ),
                     ),
-            )
+                  )
           else
             LayoutBuilder(
               builder: (context, c) {
@@ -622,7 +758,11 @@ class _ShellState extends State<_Shell> {
                     for (final l in items)
                       SizedBox(
                         width: width,
-                        child: _ListingCard(l, onChat: () => _openChat(l)),
+                        child: _ListingCard(
+                          l,
+                          onOpen: () => _openDetail(l),
+                          onChat: () => _openChat(l),
+                        ),
                       ),
                   ],
                 );
@@ -635,36 +775,16 @@ class _ShellState extends State<_Shell> {
 
   Widget _profile() {
     final name = _name.trim();
+    final mineListings = _listings
+        .where((l) => _mine.contains(l.listingId))
+        .toList();
+    final mineKg = mineListings.fold<int>(0, (a, l) => a + l.weightKg);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
       children: [
-        Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: _forest,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.recycling_rounded,
-                color: _lime,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Text(
-              'CircuLoop',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -.3,
-              ),
-            ),
-            const Spacer(),
-            _LangPill(code: _langShort[_lang.value], onTap: _pickLanguage),
-          ],
+        _PageHeader(
+          langCode: _langShort[_lang.value],
+          onLang: _pickLanguage,
         ),
         const SizedBox(height: 20),
         Text(
@@ -727,11 +847,32 @@ class _ShellState extends State<_Shell> {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _StatTile(
+                icon: Icons.sell_rounded,
+                value: '${mineListings.length}',
+                label: tr('mine'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _StatTile(
+                icon: Icons.scale_rounded,
+                value: '$mineKg kg',
+                label: tr('kg_available'),
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 14),
         TextFormField(
+          key: const Key('profile-name-field'),
           controller: _nameCtrl,
           maxLength: 80,
-          onChanged: (v) => setState(() => _name = v.trim()),
+          onChanged: _onNameChanged,
           decoration: InputDecoration(
             labelText: tr('name'),
             counterText: '',
@@ -751,7 +892,24 @@ class _ShellState extends State<_Shell> {
             ),
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            const Icon(Icons.lock_outline_rounded, size: 14, color: _muted),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                tr('saved'),
+                style: const TextStyle(
+                  color: _muted,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
         Text(
           tr('language'),
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
@@ -763,7 +921,7 @@ class _ShellState extends State<_Shell> {
             child: _LanguageTile(
               name: _langNames[i],
               selected: _lang.value == i,
-              onTap: () => _lang.value = i,
+              onTap: () => _setLanguage(i),
             ),
           ),
         const SizedBox(height: 12),
@@ -830,7 +988,11 @@ class _ShellState extends State<_Shell> {
   @override
   Widget build(BuildContext context) {
     final body = _tab == 3
-        ? _NearbyTab(api: widget.nearbyApi)
+        ? _NearbyTab(
+            api: widget.nearbyApi,
+            langCode: _langShort[_lang.value],
+            onLang: _pickLanguage,
+          )
         : _tab == 2
         ? _profile()
         : _feed();
@@ -956,6 +1118,146 @@ class _ShellState extends State<_Shell> {
 }
 
 // ───────────────────────────── small pieces ────────────────────────
+
+class _PageHeader extends StatelessWidget {
+  const _PageHeader({
+    required this.langCode,
+    required this.onLang,
+    this.trailing,
+  });
+
+  final String langCode;
+  final VoidCallback onLang;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: _forest,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const Icon(Icons.recycling_rounded, color: _lime, size: 20),
+        ),
+        const SizedBox(width: 10),
+        const Text(
+          'CircuLoop',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -.3,
+          ),
+        ),
+        const Spacer(),
+        if (trailing != null) ...[trailing!, const SizedBox(width: 8)],
+        _LangPill(code: langCode, onTap: onLang),
+      ],
+    );
+  }
+}
+
+class _ResultsBar extends StatelessWidget {
+  const _ResultsBar({
+    required this.count,
+    required this.sort,
+    required this.onSort,
+  });
+
+  final int count;
+  final _Sort sort;
+  final ValueChanged<_Sort> onSort;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = count == 1
+        ? '1 ${tr('listing_one')}'
+        : '$count ${tr('listings')}';
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: _muted,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        PopupMenuButton<_Sort>(
+          key: const Key('sort-button'),
+          initialValue: sort,
+          onSelected: onSort,
+          position: PopupMenuPosition.under,
+          color: Colors.white,
+          elevation: 3,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          itemBuilder: (_) => [
+            for (final s in _Sort.values)
+              PopupMenuItem<_Sort>(
+                value: s,
+                child: Row(
+                  children: [
+                    Icon(
+                      _sortIcon(s),
+                      size: 17,
+                      color: s == sort ? _forest : _muted,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _sortLabel(s),
+                      style: TextStyle(
+                        fontWeight: s == sort
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                        color: s == sort ? _forest : _ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: _line),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.swap_vert_rounded, size: 16, color: _moss),
+                const SizedBox(width: 4),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 140),
+                  child: Text(
+                    _sortLabel(sort),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: _forest,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 2),
+                const Icon(Icons.expand_more_rounded, size: 16, color: _muted),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 class _LangPill extends StatelessWidget {
   const _LangPill({required this.code, required this.onTap});
@@ -1131,9 +1433,180 @@ class _StatTile extends StatelessWidget {
 
 // ───────────────────────────── listing card ────────────────────────
 
+class _ListingDetailSheet extends StatelessWidget {
+  const _ListingDetailSheet({required this.listing, required this.onChat});
+
+  final ListingView listing;
+  final VoidCallback onChat;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = listing;
+    final seller = (l.actorName ?? '').trim();
+    final note = (l.note ?? '').trim();
+    final (condBg, condFg) = _conditionColors(l.condition);
+    final tint = _materialTints[l.material] ?? _cream;
+    final shortId = l.listingId.length >= 8
+        ? l.listingId.substring(0, 8)
+        : l.listingId;
+    return Padding(
+      key: const Key('listing-detail-sheet'),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: tint,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    _materials[l.material] ?? '♻️',
+                    style: const TextStyle(fontSize: 32),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr(l.material),
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -.4,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '#$shortId · ${_ago(l.createdAt)}',
+                        style: const TextStyle(
+                          color: _muted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close_rounded),
+                  style: IconButton.styleFrom(backgroundColor: Colors.white),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _InfoChip(
+                  icon: Icons.scale_rounded,
+                  label: '${l.weightKg} kg',
+                  bg: _mintSoft,
+                  fg: _forest,
+                ),
+                _InfoChip(label: tr(l.condition), bg: condBg, fg: condFg),
+                if (seller.isNotEmpty)
+                  _InfoChip(
+                    icon: Icons.person_rounded,
+                    label: seller,
+                    bg: const Color(0xFFF3F1E8),
+                    fg: _muted,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              tr('details'),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: note.isEmpty ? _cream : Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: _line),
+              ),
+              child: Text(
+                note.isEmpty ? tr('no_note') : note,
+                style: TextStyle(
+                  color: note.isEmpty ? _muted : _ink,
+                  fontSize: 14,
+                  height: 1.45,
+                  fontWeight: note.isEmpty ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _StatTile(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    value: '${l.messageCount}',
+                    label: tr('messages'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _StatTile(
+                    icon: Icons.schedule_rounded,
+                    value: _ago(l.createdAt),
+                    label: tr('posted_ago'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: FilledButton.icon(
+                key: const Key('detail-chat-button'),
+                onPressed: onChat,
+                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
+                label: Text(
+                  l.messageCount > 0
+                      ? '${tr('message')} · ${l.messageCount}'
+                      : tr('message'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14.5,
+                  ),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: _forest,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ListingCard extends StatelessWidget {
-  const _ListingCard(this.l, {required this.onChat});
+  const _ListingCard(this.l, {required this.onOpen, required this.onChat});
   final ListingView l;
+  final VoidCallback onOpen;
   final VoidCallback onChat;
 
   @override
@@ -1142,7 +1615,11 @@ class _ListingCard extends StatelessWidget {
     final note = (l.note ?? '').trim();
     final (condBg, condFg) = _conditionColors(l.condition);
     final tint = _materialTints[l.material] ?? _cream;
+    final shortId = l.listingId.length >= 8
+        ? l.listingId.substring(0, 8)
+        : l.listingId;
     return Container(
+      key: Key('listing-card-${l.listingId}'),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
@@ -1160,7 +1637,8 @@ class _ListingCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         child: InkWell(
           borderRadius: BorderRadius.circular(24),
-          onTap: onChat,
+          hoverColor: _limeSoft.withValues(alpha: .45),
+          onTap: onOpen,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -1260,14 +1738,25 @@ class _ListingCard extends StatelessWidget {
                     Expanded(
                       child: Align(
                         alignment: Alignment.centerLeft,
-                        child: Text(
-                          '#${l.listingId.substring(0, l.listingId.length >= 8 ? 8 : l.listingId.length)}',
-                          style: const TextStyle(
-                            color: _muted,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: .4,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '#$shortId',
+                              style: const TextStyle(
+                                color: _muted,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: .4,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            const Icon(
+                              Icons.open_in_new_rounded,
+                              size: 12,
+                              color: _muted,
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -1351,8 +1840,30 @@ class _InfoChip extends StatelessWidget {
   }
 }
 
-class _SkeletonCard extends StatelessWidget {
+class _SkeletonCard extends StatefulWidget {
   const _SkeletonCard();
+
+  @override
+  State<_SkeletonCard> createState() => _SkeletonCardState();
+}
+
+class _SkeletonCardState extends State<_SkeletonCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  late final Animation<double> _opacity = Tween<double>(
+    begin: .45,
+    end: 1,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   Widget _bar(double w, double h) => Container(
     width: w,
@@ -1365,47 +1876,50 @@ class _SkeletonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _line),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEDEBE0),
-              borderRadius: BorderRadius.circular(18),
+    return FadeTransition(
+      opacity: _opacity,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: _line),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 54,
+              height: 54,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEDEBE0),
+                borderRadius: BorderRadius.circular(18),
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _bar(120, 15),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    _bar(62, 22),
-                    const SizedBox(width: 6),
-                    _bar(78, 22),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                _bar(double.infinity, 11),
-                const SizedBox(height: 7),
-                _bar(180, 11),
-              ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _bar(120, 15),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      _bar(62, 22),
+                      const SizedBox(width: 6),
+                      _bar(78, 22),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  _bar(double.infinity, 11),
+                  const SizedBox(height: 7),
+                  _bar(180, 11),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1689,7 +2203,7 @@ class _PostSheetState extends State<_PostSheet> {
   late final TextEditingController _name = TextEditingController(
     text: widget.actorName,
   );
-  String? _err;
+  final _formKey = GlobalKey<FormState>();
 
   @override
   void dispose() {
@@ -1700,16 +2214,9 @@ class _PostSheetState extends State<_PostSheet> {
   }
 
   void _submit() {
-    final w = int.tryParse(_weight.text.trim());
-    if (w == null || w <= 0 || w > 1000000) {
-      setState(() => _err = 'Enter a whole weight between 1 and 1,000,000 kg.');
-      return;
-    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final w = int.parse(_weight.text.trim());
     final note = _note.text.trim();
-    if (note.length > 500) {
-      setState(() => _err = 'Note must be 500 characters or fewer.');
-      return;
-    }
     final name = _name.text.trim();
     Navigator.of(context).pop(
       ListingDraft(
@@ -1734,6 +2241,11 @@ class _PostSheetState extends State<_PostSheet> {
       ),
       suffixText: suffix,
       suffixStyle: const TextStyle(color: _muted, fontWeight: FontWeight.w800),
+      errorStyle: const TextStyle(
+        color: _danger,
+        fontWeight: FontWeight.w700,
+        fontSize: 12,
+      ),
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -1770,131 +2282,117 @@ class _PostSheetState extends State<_PostSheet> {
         20 + MediaQuery.viewInsetsOf(context).bottom,
       ),
       child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    tr('post'),
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -.4,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Close',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
-                  style: IconButton.styleFrom(backgroundColor: Colors.white),
-                ),
-              ],
-            ),
-            _label(tr('material')),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final m in _materials.keys)
-                  _PickPill(
-                    label: '${_materials[m]} ${tr(m)}',
-                    selected: _material == m,
-                    onTap: () => setState(() => _material = m),
-                  ),
-              ],
-            ),
-            _label(tr('condition')),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final c in _conditions)
-                  _PickPill(
-                    label: tr(c),
-                    selected: _condition == c,
-                    onTap: () => setState(() => _condition = c),
-                  ),
-              ],
-            ),
-            _label(tr('weight')),
-            TextField(
-              controller: _weight,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: _fieldDecoration(
-                hint: tr('weight_hint'),
-                suffix: 'kg',
-              ),
-            ),
-            _label(tr('note')),
-            TextField(
-              controller: _note,
-              maxLines: 3,
-              maxLength: 500,
-              decoration: _fieldDecoration(hint: tr('note_hint')),
-            ),
-            _label(tr('your_name')),
-            TextField(
-              controller: _name,
-              maxLength: 80,
-              decoration: _fieldDecoration(hint: tr('name_hint')),
-            ),
-            if (_err != null)
-              Container(
-                margin: const EdgeInsets.only(top: 4, bottom: 4),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: _dangerSoft,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.error_outline_rounded,
-                      color: _danger,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _err!,
-                        style: const TextStyle(
-                          color: _danger,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12.5,
-                        ),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      tr('post'),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.4,
                       ),
                     ),
-                  ],
+                  ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                    style: IconButton.styleFrom(backgroundColor: Colors.white),
+                  ),
+                ],
+              ),
+              _label(tr('material')),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final m in _materials.keys)
+                    _PickPill(
+                      label: '${_materials[m]} ${tr(m)}',
+                      selected: _material == m,
+                      onTap: () => setState(() => _material = m),
+                    ),
+                ],
+              ),
+              _label(tr('condition')),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final c in _conditions)
+                    _PickPill(
+                      label: tr(c),
+                      selected: _condition == c,
+                      onTap: () => setState(() => _condition = c),
+                    ),
+                ],
+              ),
+              _label(tr('weight')),
+              TextFormField(
+                key: const Key('weight-field'),
+                controller: _weight,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                validator: (value) {
+                  final w = int.tryParse((value ?? '').trim());
+                  if (w == null || w <= 0) {
+                    return 'Enter a whole weight above 0 kg.';
+                  }
+                  if (w > 1000000) return 'Keep the weight under 1,000,000 kg.';
+                  return null;
+                },
+                decoration: _fieldDecoration(
+                  hint: tr('weight_hint'),
+                  suffix: 'kg',
                 ),
               ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: FilledButton.icon(
-                onPressed: _submit,
-                icon: const Icon(Icons.add_rounded),
-                label: Text(
-                  tr('post'),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
+              _label(tr('note')),
+              TextFormField(
+                key: const Key('note-field'),
+                controller: _note,
+                maxLines: 3,
+                maxLength: 500,
+                decoration: _fieldDecoration(hint: tr('note_hint')),
+              ),
+              _label(tr('your_name')),
+              TextFormField(
+                key: const Key('actor-field'),
+                controller: _name,
+                maxLength: 80,
+                decoration: _fieldDecoration(hint: tr('name_hint')),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: FilledButton.icon(
+                  key: const Key('post-listing-button'),
+                  onPressed: _submit,
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(
+                    tr('post'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                    ),
                   ),
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: _forest,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _forest,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1961,15 +2459,18 @@ class _ChatSheet extends StatefulWidget {
 
 class _ChatSheetState extends State<_ChatSheet> {
   List<ChatMessageView> _messages = const [];
+  final Set<String> _pending = <String>{};
+  final Set<String> _failed = <String>{};
   final _input = TextEditingController();
   final _scroll = ScrollController();
   Timer? _timer;
-  bool _sending = false;
   String? _error;
+  bool _showJump = false;
 
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_onScroll);
     _load();
     final i = widget.pollInterval;
     if (i != null) _timer = Timer.periodic(i, (_) => _load());
@@ -1978,18 +2479,34 @@ class _ChatSheetState extends State<_ChatSheet> {
   @override
   void dispose() {
     _timer?.cancel();
+    _scroll.removeListener(_onScroll);
     _input.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
+  void _onScroll() {
+    final show = _scroll.hasClients && _scroll.position.extentAfter > 200;
+    if (show != _showJump) setState(() => _showJump = show);
+  }
+
   Future<void> _load() async {
     try {
-      final m = await widget.repository.listMessages(widget.listing.listingId);
+      final fetched = await widget.repository.listMessages(
+        widget.listing.listingId,
+      );
       if (!mounted) return;
-      final grew = m.length != _messages.length;
+      final serverIds = fetched.map((m) => m.messageId).toSet();
+      final local = _messages.where(
+        (m) =>
+            !serverIds.contains(m.messageId) &&
+            (_pending.contains(m.messageId) || _failed.contains(m.messageId)),
+      );
+      final merged = <ChatMessageView>[...fetched, ...local]
+        ..sort((a, b) => a.ts.compareTo(b.ts));
+      final grew = merged.length > _messages.length;
       setState(() {
-        _messages = m;
+        _messages = merged;
         _error = null;
       });
       if (grew) _toBottom();
@@ -2002,52 +2519,183 @@ class _ChatSheetState extends State<_ChatSheet> {
 
   void _toBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      if (!_scroll.hasClients) return;
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+      );
     });
   }
 
   Future<void> _send() async {
     final body = _input.text.trim();
-    if (body.isEmpty || _sending) return;
+    if (body.isEmpty) return;
     if (body.length > 2000) {
       setState(() => _error = 'Message must be 2,000 characters or fewer.');
       return;
     }
-    setState(() => _sending = true);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final local = ChatMessageView(
+      messageId: Uuid().v4(),
+      listingId: widget.listing.listingId,
+      senderId: widget.senderId,
+      senderName: widget.senderName,
+      body: body,
+      ts: now,
+      createdAt: now,
+    );
+    _input.clear();
+    setState(() {
+      _messages = [..._messages, local];
+      _pending.add(local.messageId);
+      _error = null;
+    });
+    _toBottom();
+    await _deliver(local);
+  }
+
+  Future<void> _deliver(ChatMessageView local) async {
+    setState(() {
+      _pending.add(local.messageId);
+      _failed.remove(local.messageId);
+      _error = null;
+    });
     try {
       final sent = await widget.repository.sendMessage(
         widget.listing.listingId,
         MessageDraft(
-          messageId: Uuid().v4(),
-          senderId: widget.senderId,
-          senderName: widget.senderName,
-          body: body,
+          messageId: local.messageId,
+          senderId: local.senderId,
+          senderName: local.senderName,
+          body: local.body,
         ),
       );
       if (!mounted) return;
-      _input.clear();
       setState(() {
-        _sending = false;
+        _pending.remove(local.messageId);
         _error = null;
-        if (!_messages.any((m) => m.messageId == sent.messageId)) {
-          _messages = [..._messages, sent];
-        }
+        _messages = [
+          for (final m in _messages)
+            if (m.messageId == local.messageId) sent else m,
+        ];
       });
-      _toBottom();
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _sending = false;
-          _error = describeAppError(e);
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _pending.remove(local.messageId);
+        _failed.add(local.messageId);
+        _error = describeAppError(e);
+      });
     }
+  }
+
+  Widget _bubble(ChatMessageView m) {
+    final mine = m.senderId == widget.senderId;
+    final pending = _pending.contains(m.messageId);
+    final failed = _failed.contains(m.messageId);
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * .74,
+        ),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(14, 9, 14, 8),
+        decoration: BoxDecoration(
+          color: mine ? _forest : Colors.white,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(18),
+            topRight: const Radius.circular(18),
+            bottomLeft: Radius.circular(mine ? 18 : 6),
+            bottomRight: Radius.circular(mine ? 6 : 18),
+          ),
+          border: mine ? null : Border.all(color: _line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!mine)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  m.senderName,
+                  style: const TextStyle(
+                    color: _moss,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ),
+            Opacity(
+              opacity: pending ? .65 : 1,
+              child: Text(
+                m.body,
+                style: TextStyle(
+                  color: mine ? Colors.white : _ink,
+                  fontSize: 14,
+                  height: 1.35,
+                ),
+              ),
+            ),
+            const SizedBox(height: 3),
+            Align(
+              alignment: Alignment.bottomRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (failed) ...[
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      size: 12,
+                      color: _danger,
+                    ),
+                    const SizedBox(width: 4),
+                    GestureDetector(
+                      key: Key('retry-message-${m.messageId}'),
+                      onTap: () => _deliver(m),
+                      child: Text(
+                        tr('retry'),
+                        style: const TextStyle(
+                          color: _danger,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  if (pending) ...[
+                    Icon(
+                      Icons.schedule_rounded,
+                      size: 11,
+                      color: mine ? Colors.white70 : _muted,
+                    ),
+                    const SizedBox(width: 3),
+                  ],
+                  Text(
+                    _clock(m.ts),
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: mine ? Colors.white60 : _muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l = widget.listing;
     final seller = (l.actorName ?? '').trim();
+    final canSend = _input.text.trim().isNotEmpty;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SizedBox(
@@ -2110,8 +2758,10 @@ class _ChatSheetState extends State<_ChatSheet> {
             ),
             const Divider(height: 1, color: _line),
             Expanded(
-              child: _messages.isEmpty
-                  ? Center(
+              child: Stack(
+                children: [
+                  if (_messages.isEmpty)
+                    Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -2148,74 +2798,32 @@ class _ChatSheetState extends State<_ChatSheet> {
                         ],
                       ),
                     )
-                  : ListView.builder(
+                  else
+                    ListView.builder(
                       controller: _scroll,
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                       itemCount: _messages.length,
-                      itemBuilder: (_, i) {
-                        final m = _messages[i];
-                        final mine = m.senderId == widget.senderId;
-                        return Align(
-                          alignment: mine
-                              ? Alignment.centerRight
-                              : Alignment.centerLeft,
-                          child: Container(
-                            constraints: BoxConstraints(
-                              maxWidth: MediaQuery.sizeOf(context).width * .74,
-                            ),
-                            margin: const EdgeInsets.only(bottom: 8),
-                            padding: const EdgeInsets.fromLTRB(14, 9, 14, 8),
-                            decoration: BoxDecoration(
-                              color: mine ? _forest : Colors.white,
-                              borderRadius: BorderRadius.only(
-                                topLeft: const Radius.circular(18),
-                                topRight: const Radius.circular(18),
-                                bottomLeft: Radius.circular(mine ? 18 : 6),
-                                bottomRight: Radius.circular(mine ? 6 : 18),
-                              ),
-                              border: mine ? null : Border.all(color: _line),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (!mine)
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 2),
-                                    child: Text(
-                                      m.senderName,
-                                      style: const TextStyle(
-                                        color: _moss,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 11.5,
-                                      ),
-                                    ),
-                                  ),
-                                Text(
-                                  m.body,
-                                  style: TextStyle(
-                                    color: mine ? Colors.white : _ink,
-                                    fontSize: 14,
-                                    height: 1.35,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Align(
-                                  alignment: Alignment.bottomRight,
-                                  child: Text(
-                                    _ago(m.ts),
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      color: mine ? Colors.white60 : _muted,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
+                      itemBuilder: (_, i) => _bubble(_messages[i]),
                     ),
+                  if (_showJump)
+                    Positioned(
+                      right: 12,
+                      bottom: 12,
+                      child: FloatingActionButton.small(
+                        heroTag: 'chat-jump-to-latest',
+                        tooltip: 'Latest',
+                        onPressed: _toBottom,
+                        backgroundColor: _forest,
+                        foregroundColor: Colors.white,
+                        elevation: 2,
+                        child: const Icon(
+                          Icons.arrow_downward_rounded,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
             if (_error != null)
               Padding(
@@ -2236,10 +2844,12 @@ class _ChatSheetState extends State<_ChatSheet> {
                 children: [
                   Expanded(
                     child: TextField(
+                      key: const Key('message-input'),
                       controller: _input,
                       minLines: 1,
                       maxLines: 4,
-                      onSubmitted: (_) => _send(),
+                      textCapitalization: TextCapitalization.sentences,
+                      onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
                         hintText: tr('type_msg'),
                         hintStyle: const TextStyle(
@@ -2278,26 +2888,19 @@ class _ChatSheetState extends State<_ChatSheet> {
                       width: 48,
                       height: 48,
                       child: FilledButton(
-                        onPressed: _sending ? null : _send,
+                        key: const Key('send-message-button'),
+                        onPressed: canSend ? _send : null,
                         style: FilledButton.styleFrom(
                           backgroundColor: _forest,
                           foregroundColor: Colors.white,
-                          disabledBackgroundColor: _muted,
+                          disabledBackgroundColor: _line,
+                          disabledForegroundColor: _muted,
                           padding: EdgeInsets.zero,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        child: _sending
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(Icons.send_rounded, size: 20),
+                        child: const Icon(Icons.send_rounded, size: 20),
                       ),
                     ),
                   ),
@@ -2314,8 +2917,14 @@ class _ChatSheetState extends State<_ChatSheet> {
 // ───────────────────────────── nearby tab ──────────────────────────
 
 class _NearbyTab extends StatefulWidget {
-  const _NearbyTab({required this.api});
+  const _NearbyTab({
+    required this.api,
+    required this.langCode,
+    required this.onLang,
+  });
   final NearbyApi api;
+  final String langCode;
+  final VoidCallback onLang;
 
   @override
   State<_NearbyTab> createState() => _NearbyTabState();
@@ -2368,31 +2977,20 @@ class _NearbyTabState extends State<_NearbyTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
       children: [
-        Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: _forest,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.recycling_rounded,
-                color: _lime,
-                size: 20,
-              ),
+        _PageHeader(
+          langCode: widget.langCode,
+          onLang: widget.onLang,
+          trailing: IconButton(
+            key: const Key('nearby-refresh-button'),
+            tooltip: tr('refresh'),
+            onPressed: _load,
+            icon: const Icon(Icons.refresh_rounded, size: 20),
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: _forest,
+              side: const BorderSide(color: _line),
             ),
-            const SizedBox(width: 10),
-            const Text(
-              'CircuLoop',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -.3,
-              ),
-            ),
-          ],
+          ),
         ),
         const SizedBox(height: 20),
         Text(
@@ -2677,9 +3275,13 @@ class _SectionTitle extends StatelessWidget {
       children: [
         Icon(icon, size: 18, color: _moss),
         const SizedBox(width: 7),
-        Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+          ),
         ),
       ],
     );

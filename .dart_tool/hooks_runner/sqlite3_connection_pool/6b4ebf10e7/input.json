@@ -15,9 +15,9 @@
     },
     "linking_enabled": false
   },
-  "out_dir_shared": "/workspaces/circuloop/.dart_tool/hooks_runner/shared/sqlite3_connection_pool/build/",
-  "out_file": "/workspaces/circuloop/.dart_tool/hooks_runner/sqlite3_connection_pool/6b4ebf10e7/output.json",
+  "out_dir_shared": "/home/charan/circuloop/.dart_tool/hooks_runner/shared/sqlite3_connection_pool/build/",
+  "out_file": "/home/charan/circuloop/.dart_tool/hooks_runner/sqlite3_connection_pool/6b4ebf10e7/output.json",
   "package_name": "sqlite3_connection_pool",
-  "package_root": "/home/codespace/.pub-cache/hosted/pub.dev/sqlite3_connection_pool-0.2.18/",
+  "package_root": "/home/charan/.pub-cache/hosted/pub.dev/sqlite3_connection_pool-0.2.18/",
   "user_defines": {}
 }
