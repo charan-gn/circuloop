@@ -5,15 +5,15 @@ import '../sheets.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-class BatchDetailScreen extends StatefulWidget {
-  final Batch batch;
-  const BatchDetailScreen({super.key, required this.batch});
+class LotDetailScreen extends StatefulWidget {
+  final Lot lot;
+  const LotDetailScreen({super.key, required this.lot});
 
   @override
-  State<BatchDetailScreen> createState() => _BatchDetailScreenState();
+  State<LotDetailScreen> createState() => _LotDetailScreenState();
 }
 
-class _BatchDetailScreenState extends State<BatchDetailScreen>
+class _LotDetailScreenState extends State<LotDetailScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulse =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))
@@ -27,7 +27,7 @@ class _BatchDetailScreenState extends State<BatchDetailScreen>
 
   @override
   Widget build(BuildContext context) {
-    final b = widget.batch;
+    final b = widget.lot;
     final flagged = b.tamper > 0;
     return Scaffold(
       body: SafeArea(
@@ -36,7 +36,7 @@ class _BatchDetailScreenState extends State<BatchDetailScreen>
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 40),
           children: [
-            TopBar('Batch',
+            TopBar('Lot',
                 trailing: const RoundIconButton(Icons.more_horiz_rounded)),
             const SizedBox(height: 18),
             Reveal(index: 0, child: _header(b)),
@@ -110,7 +110,7 @@ class _BatchDetailScreenState extends State<BatchDetailScreen>
     );
   }
 
-  Widget _header(Batch b) {
+  Widget _header(Lot b) {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
@@ -150,7 +150,7 @@ class _BatchDetailScreenState extends State<BatchDetailScreen>
             ],
           ),
           const SizedBox(height: 18),
-          Text('${b.crop} · Grade ${b.grade}',
+          Text('${b.material} · Grade ${b.grade}',
               style: const TextStyle(
                   color: Colors.white,
                   fontSize: 26,
@@ -163,7 +163,6 @@ class _BatchDetailScreenState extends State<BatchDetailScreen>
             children: [
               Expanded(child: _kv('Quantity', '${num0(b.kg)} kg')),
               Expanded(child: _kv('Origin', b.region)),
-              Expanded(child: _kv('Progress', '${(b.progress * 100).round()}%')),
             ],
           ),
         ],
@@ -186,7 +185,7 @@ class _BatchDetailScreenState extends State<BatchDetailScreen>
         ],
       );
 
-  Widget _tamper(Batch b) {
+  Widget _tamper(Lot b) {
     final flagged = b.tamper > 0;
     final tone = flagged ? Tone.bad : Tone.good;
     return Panel(
@@ -223,12 +222,12 @@ class _BatchDetailScreenState extends State<BatchDetailScreen>
     );
   }
 
-  Widget _timeline(Batch b) {
+  Widget _timeline(Lot b) {
     final steps = <_Step>[
-      _Step('Registered', 'BATCH_REGISTER · farmer key', '09:12', true),
+      _Step('Registered', 'LOT_CREATE · collector key', '09:12', true),
       _Step('Box bound', 'BIND · transport box 3f2a', '09:48', b.progress > .1),
       _Step('In transit', 'GPS trace · 20 m or 60 s fixes', '10:05', b.progress > .3),
-      _Step('Delivered', 'Buyer signs DELIVERED', '—', b.status == BatchStatus.delivered),
+      _Step('Delivered', 'Buyer signs DELIVERED', '—', b.status == LotStatus.delivered),
     ];
     return Panel(
       child: Column(

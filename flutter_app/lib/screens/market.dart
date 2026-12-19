@@ -12,10 +12,9 @@ class MarketScreen extends StatefulWidget {
 }
 
 class _MarketScreenState extends State<MarketScreen> {
-  static const _crops = ['All', 'Wheat', 'Rice', 'Maize', 'Chilli', 'Cotton'];
+  static const _materials = ['All', 'PET', 'Cardboard', 'Metal', 'E-waste', 'Cooking oil'];
   int _seg = 0;
-  int _crop = 0;
-  int _price = 0;
+  int _material = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +42,7 @@ class _MarketScreenState extends State<MarketScreen> {
             index: 1,
             child: TextField(
               decoration: InputDecoration(
-                hintText: 'Search crop, seller or region',
+                hintText: 'Search material, seller or area',
                 hintStyle: const TextStyle(color: C.muted, fontWeight: FontWeight.w600),
                 prefixIcon: const Icon(Icons.search_rounded, color: C.muted),
                 filled: true,
@@ -64,7 +63,7 @@ class _MarketScreenState extends State<MarketScreen> {
           Reveal(
             index: 2,
             child: Segmented(
-              items: const ['Listings', 'Orders', 'Prices'],
+              items: const ['Listings', 'Orders'],
               index: _seg,
               onChanged: (i) => setState(() => _seg = i),
             ),
@@ -86,7 +85,7 @@ class _MarketScreenState extends State<MarketScreen> {
       case 1:
         return _orders();
       default:
-        return _prices();
+        return _orders();
     }
   }
 
@@ -94,7 +93,7 @@ class _MarketScreenState extends State<MarketScreen> {
 
   Widget _listings() {
     final items = kListings
-        .where((l) => _crop == 0 || l.crop == _crops[_crop])
+        .where((l) => _material == 0 || l.material == _materials[_material])
         .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,13 +103,13 @@ class _MarketScreenState extends State<MarketScreen> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            itemCount: _crops.length,
+            itemCount: _materials.length,
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (context, i) => Choice(
-              _crops[i],
-              emoji: i == 0 ? null : kCropEmoji[_crops[i]],
-              selected: _crop == i,
-              onTap: () => setState(() => _crop = i),
+              _materials[i],
+              emoji: i == 0 ? null : kMaterialEmoji[_materials[i]],
+              selected: _material == i,
+              onTap: () => setState(() => _material = i),
             ),
           ),
         ),
@@ -120,7 +119,7 @@ class _MarketScreenState extends State<MarketScreen> {
             child: SizedBox(
               height: 80,
               child: Center(
-                child: Text('No listings for this crop yet',
+                child: Text('No listings for this material yet',
                     style: TextStyle(color: C.muted, fontWeight: FontWeight.w600)),
               ),
             ),
@@ -152,7 +151,7 @@ class _MarketScreenState extends State<MarketScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('${kOrders[i].crop} · ${num0(kOrders[i].kg)} kg',
+                            Text('${kOrders[i].material} · ${num0(kOrders[i].kg)} kg',
                                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                             const SizedBox(height: 2),
                             Text(kOrders[i].party,
@@ -185,96 +184,6 @@ class _MarketScreenState extends State<MarketScreen> {
       ],
     );
   }
-
-  // ────────────────────────────── prices ──────────────────────────────
-
-  Widget _prices() {
-    final p = kPrices[_price];
-    final up = p.change >= 0;
-    final tone = up ? Tone.good : Tone.bad;
-    return Column(
-      children: [
-        SizedBox(
-          height: 42,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            itemCount: kPrices.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (context, i) => Choice(
-              kPrices[i].crop,
-              emoji: kPrices[i].emoji,
-              selected: _price == i,
-              onTap: () => setState(() => _price = i),
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text('${p.emoji}  ${p.crop}',
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  const Spacer(),
-                  Pill('${up ? '+' : ''}${p.change.toStringAsFixed(1)}%',
-                      tone: tone,
-                      icon: up ? Icons.trending_up_rounded : Icons.trending_down_rounded),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(rupees(p.paise),
-                      style: const TextStyle(
-                          fontSize: 38, fontWeight: FontWeight.w800, letterSpacing: -1.2)),
-                  const SizedBox(width: 6),
-                  const Text('/ kg',
-                      style: TextStyle(color: C.muted, fontWeight: FontWeight.w700)),
-                ],
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                height: 120,
-                width: double.infinity,
-                child: CustomPaint(painter: SparklinePainter(p.series, tone.color)),
-              ),
-              const SizedBox(height: 14),
-              const Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  Pill('median of last 20', tone: Tone.neutral, icon: Icons.functions_rounded),
-                  Pill('signed v14', tone: Tone.good, icon: Icons.verified_rounded),
-                  Pill('max 3 per pair', tone: Tone.info),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        Panel(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            children: [
-              for (var i = 0; i < kPrices.length; i++) ...[
-                if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16, color: C.line),
-                _PriceRowTile(
-                  row: kPrices[i],
-                  selected: i == _price,
-                  onTap: () => setState(() => _price = i),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 class _ListingCard extends StatelessWidget {
@@ -296,7 +205,7 @@ class _ListingCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(l.crop,
+                        Text(l.material,
                             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
                         const SizedBox(width: 8),
                         Pill('Grade ${l.grade}', tone: l.grade == 'A' ? Tone.good : Tone.warn),
@@ -352,57 +261,6 @@ class _ListingCard extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _PriceRowTile extends StatelessWidget {
-  final PriceRow row;
-  final bool selected;
-  final VoidCallback onTap;
-  const _PriceRowTile({required this.row, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final up = row.change >= 0;
-    final tone = up ? Tone.good : Tone.bad;
-    return Tap(
-      onTap: onTap,
-      child: Container(
-        color: selected ? C.cream.withValues(alpha: .7) : Colors.transparent,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Text(row.emoji, style: const TextStyle(fontSize: 24)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(row.crop,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-            ),
-            SizedBox(
-              width: 70,
-              height: 30,
-              child: CustomPaint(
-                painter: SparklinePainter(row.series, tone.color, fill: false, dot: false),
-              ),
-            ),
-            const SizedBox(width: 14),
-            SizedBox(
-              width: 76,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(rupees(row.paise),
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
-                  Text('${up ? '+' : ''}${row.change.toStringAsFixed(1)}%',
-                      style: TextStyle(
-                          color: tone.color, fontWeight: FontWeight.w700, fontSize: 12)),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

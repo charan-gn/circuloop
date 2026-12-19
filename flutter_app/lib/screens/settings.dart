@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
+import '../language.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -23,9 +25,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 140),
         children: [
-          const Reveal(
+          Reveal(
             index: 0,
-            child: Text('Profile',
+            child: Text(tr('profile'),
                 style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -.8)),
           ),
           const SizedBox(height: 16),
@@ -64,7 +66,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Text('actor 8a41c7e2d9b05f13',
                             style: mono(11.5, color: Colors.white.withValues(alpha: .6))),
                         const SizedBox(height: 8),
-                        const Pill('Farmer · P-256 key in Keystore',
+                        const Pill('Collector · P-256 key in Keystore',
                             tone: Tone.good, icon: Icons.key_rounded, solid: true),
                       ],
                     ),
@@ -95,7 +97,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _Row(Icons.privacy_tip_rounded, 'Coarse routes for buyers', 'DPDP-friendly',
                   trailing: Switch(
                       value: _coarse, onChanged: (v) => setState(() => _coarse = v))),
-              _Row(Icons.language_rounded, 'Language', 'English'),
+              _Row(Icons.language_rounded, tr('language'), (appLang.value ?? Lang.en).native,
+                  onTap: () => pushScreen(context, const LanguageScreen())),
             ]),
           ),
           const SizedBox(height: 16),
@@ -149,11 +152,12 @@ class _Row extends StatelessWidget {
   final String title;
   final String sub;
   final Widget? trailing;
-  const _Row(this.icon, this.title, this.sub, {this.trailing});
+  final VoidCallback? onTap;
+  const _Row(this.icon, this.title, this.sub, {this.trailing, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
@@ -181,5 +185,6 @@ class _Row extends StatelessWidget {
         ],
       ),
     );
+    return onTap == null ? row : Tap(onTap: onTap!, child: row);
   }
 }

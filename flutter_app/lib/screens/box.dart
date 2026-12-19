@@ -42,7 +42,7 @@ class _BoxScreenState extends State<BoxScreen> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    final b = kBatches.first;
+    final b = kLots.first;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -63,10 +63,10 @@ class _BoxScreenState extends State<BoxScreen> with SingleTickerProviderStateMix
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Bound batch',
+                          const Text('Bound lot',
                               style: TextStyle(
                                   color: C.muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
-                          Text('${b.crop} · ${num0(b.kg)} kg',
+                          Text('${b.material} · ${num0(b.kg)} kg',
                               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
                         ],
                       ),

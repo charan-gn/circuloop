@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'l10n.dart';
+import 'language.dart';
 import 'screens/shell.dart';
 import 'theme.dart';
 
@@ -23,7 +25,12 @@ class CircuLoopApp extends StatelessWidget {
       title: 'CircuLoop',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      home: const Shell(),
+      // Keyed by language so every screen rebuilds when it changes.
+      home: ValueListenableBuilder<Lang?>(
+        valueListenable: appLang,
+        builder: (_, l, __) =>
+            l == null ? const LanguageScreen(first: true) : Shell(key: ValueKey(l)),
+      ),
     );
   }
 }

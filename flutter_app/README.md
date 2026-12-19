@@ -1,7 +1,7 @@
 # CircuLoop — Flutter UI
 
 A premium mobile UI for the CircuLoop offline-first circular-economy app
-(batches, QR verification, transport box, market, barter, signed prices, multi-radio relay).
+(lots, QR verification, transport box, market, barter, multi-radio relay).
 
 All data is mock (`lib/data.dart`). Nothing here talks to the ledger yet.
 
@@ -25,9 +25,9 @@ If you drop this into an existing Flutter project instead, merge the two depende
 | Screen | File | Highlights |
 | --- | --- | --- |
 | Shell | `screens/shell.dart` | Floating dark nav bar, centre scan button |
-| Home | `screens/home.dart` | Token balance hero + sparkline, quick actions, batch carousel, live activity |
-| Market | `screens/market.dart` | Listings / Orders / Prices, crop filters, order progress, signed median price chart |
-| Batch detail | `screens/batch_detail.dart` | Animated route, tamper status, chain-of-custody timeline, QR sheet |
+| Home | `screens/home.dart` | Credit balance hero + sparkline, quick actions, lot carousel, live activity |
+| Market | `screens/market.dart` | Listings / Orders, material filters, order progress |
+| Lot detail | `screens/lot_detail.dart` | Animated route, tamper status, chain-of-custody timeline, QR sheet |
 | Scan & verify | `screens/scan.dart` | Scanner frame, animated scan line, verification results |
 | Transport box | `screens/box.dart` | Pulsing GPS logger, sensor toggles, simulate tamper |
 | Barter | `screens/barter.dart` | Swap cards, kg sliders, open offers |
@@ -49,3 +49,7 @@ Design tokens live in `lib/theme.dart` (forest / lime / cream), shared component
 
 Written without a Flutter SDK available, so it has **not** been compiled or run yet.
 Run `flutter analyze` first and fix anything it flags.
+
+## Languages
+
+English, हिन्दी, తెలుగు. First launch shows a big-card picker; change later from the 🌐 chip on Home or Profile → Language. Strings live in `lib/l10n.dart` (`tr('key')`). Only Home, nav and Profile title/language are translated so far. Hindi/Telugu wording needs native-speaker review.

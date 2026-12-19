@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'home.dart';
@@ -25,18 +26,86 @@ class _ShellState extends State<Shell> {
     SettingsScreen(),
   ];
 
+  static const _icons = [
+    Icons.home_rounded,
+    Icons.storefront_rounded,
+    Icons.hub_rounded,
+    Icons.person_rounded,
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final page = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 260),
+      switchInCurve: Curves.easeOut,
+      child: KeyedSubtree(key: ValueKey(_i), child: _pages[_i]),
+    );
+    if (wide) {
+      final labels = [tr('nav_home'), tr('nav_market'), tr('nav_relay'), tr('nav_profile')];
+      return Scaffold(
+        body: Row(
+          children: [
+            Container(
+              width: 232,
+              color: C.forest,
+              padding: const EdgeInsets.fromLTRB(16, 28, 16, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(left: 12, bottom: 28),
+                    child: Text('♻️ CircuLoop',
+                        style: TextStyle(
+                            color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                  ),
+                  for (var i = 0; i < 4; i++)
+                    Tap(
+                      onTap: () => setState(() => _i = i),
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                        decoration: BoxDecoration(
+                          color: _i == i ? Colors.white.withValues(alpha: .1) : null,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(_icons[i], size: 22, color: _i == i ? C.lime : Colors.white60),
+                            const SizedBox(width: 12),
+                            Text(labels[i],
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: _i == i ? C.lime : Colors.white60)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  const Spacer(),
+                  PrimaryButton('Scan & verify',
+                      lime: true,
+                      icon: Icons.qr_code_scanner_rounded,
+                      onTap: () => pushScreen(context, const ScanScreen())),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: page,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       body: Stack(
         children: [
-          Positioned.fill(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
-              switchInCurve: Curves.easeOut,
-              child: KeyedSubtree(key: ValueKey(_i), child: _pages[_i]),
-            ),
-          ),
+          Positioned.fill(child: page),
           Positioned(
             left: 16,
             right: 16,
@@ -102,8 +171,8 @@ class _NavBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _item(0, Icons.home_rounded, 'Home'),
-          _item(1, Icons.storefront_rounded, 'Market'),
+          _item(0, Icons.home_rounded, tr('nav_home')),
+          _item(1, Icons.storefront_rounded, tr('nav_market')),
           Expanded(
             child: Center(
               child: Tap(
@@ -124,8 +193,8 @@ class _NavBar extends StatelessWidget {
               ),
             ),
           ),
-          _item(2, Icons.hub_rounded, 'Relay'),
-          _item(3, Icons.person_rounded, 'Profile'),
+          _item(2, Icons.hub_rounded, tr('nav_relay')),
+          _item(3, Icons.person_rounded, tr('nav_profile')),
         ],
       ),
     );

@@ -7,9 +7,9 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../data.dart';
 import '../theme.dart';
 import '../widgets.dart';
-import 'batch_detail.dart';
+import 'lot_detail.dart';
 
-/// Buyer flow: scan a batch QR, then see local verification results.
+/// Buyer flow: scan a lot QR, then see local verification results.
 /// The camera feed is a stand-in; wire a scanner package (e.g. mobile_scanner) later.
 class ScanScreen extends StatefulWidget {
   const ScanScreen({super.key});
@@ -45,7 +45,7 @@ class _ScanScreenState extends State<ScanScreen> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     const frame = 250.0;
-    final b = kBatches.first;
+    final b = kLots.first;
     return Scaffold(
       backgroundColor: const Color(0xFF06130E),
       body: Stack(
@@ -67,7 +67,7 @@ class _ScanScreenState extends State<ScanScreen> with SingleTickerProviderStateM
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                  child: TopBar('Scan batch',
+                  child: TopBar('Scan lot',
                       dark: true,
                       trailing: RoundIconButton(Icons.flash_on_rounded,
                           dark: true, onTap: () => toast(context, 'Torch toggled'))),
@@ -147,7 +147,7 @@ class _ScanScreenState extends State<ScanScreen> with SingleTickerProviderStateM
                     child: FadeTransition(opacity: anim, child: child),
                   ),
                   child: _found
-                      ? _Result(key: const ValueKey('res'), batch: b)
+                      ? _Result(key: const ValueKey('res'), lot: b)
                       : const _Hint(key: ValueKey('hint')),
                 ),
               ],
@@ -169,16 +169,16 @@ class _Hint extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('Align the batch QR in the frame',
+          const Text('Align the lot QR in the frame',
               style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           Text('Works offline — verified on this phone',
               style: TextStyle(color: Colors.white.withValues(alpha: .55), fontSize: 13.5)),
           const SizedBox(height: 22),
-          PrimaryButton('Enter batch ID',
+          PrimaryButton('Enter lot ID',
               icon: Icons.keyboard_rounded,
               lime: true,
-              onTap: () => toast(context, 'Paste a 24-hex batch id')),
+              onTap: () => toast(context, 'Paste a 24-hex lot id')),
         ],
       ),
     );
@@ -186,8 +186,8 @@ class _Hint extends StatelessWidget {
 }
 
 class _Result extends StatelessWidget {
-  final Batch batch;
-  const _Result({super.key, required this.batch});
+  final Lot lot;
+  const _Result({super.key, required this.lot});
 
   @override
   Widget build(BuildContext context) {
@@ -209,16 +209,16 @@ class _Result extends StatelessWidget {
         children: [
           Row(
             children: [
-              EmojiBox(batch.emoji, size: 50),
+              EmojiBox(lot.emoji, size: 50),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${batch.crop} · ${num0(batch.kg)} kg',
+                    Text('${lot.material} · ${num0(lot.kg)} kg',
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
                     const SizedBox(height: 2),
-                    Text(batch.shortId, style: mono(12)),
+                    Text(lot.shortId, style: mono(12)),
                   ],
                 ),
               ),
@@ -257,7 +257,7 @@ class _Result extends StatelessWidget {
           const SizedBox(height: 14),
           PrimaryButton('View full history',
               icon: Icons.arrow_forward_rounded,
-              onTap: () => pushScreen(context, BatchDetailScreen(batch: batch))),
+              onTap: () => pushScreen(context, LotDetailScreen(lot: lot))),
         ],
       ),
     );

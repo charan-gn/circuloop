@@ -27,3 +27,6 @@ venv/
 
 # Kotlin
 .kotlin/
+
+# Dart/Flutter
+.dart_tool/

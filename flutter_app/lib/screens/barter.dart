@@ -4,7 +4,7 @@ import '../data.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// Barter: swap tokens (kg) of one crop for another. Offer/accept are signed messages.
+/// Barter: swap kg of one material for another. Offer/accept are signed messages.
 class BarterScreen extends StatefulWidget {
   const BarterScreen({super.key});
 
@@ -13,7 +13,7 @@ class BarterScreen extends StatefulWidget {
 }
 
 class _BarterScreenState extends State<BarterScreen> {
-  static const _crops = ['Wheat', 'Rice', 'Maize', 'Chilli', 'Cotton'];
+  static const _materials = ['PET', 'Cardboard', 'Metal', 'E-waste', 'Cooking oil'];
   int _give = 0;
   int _want = 1;
   double _giveKg = 1000;
@@ -53,19 +53,19 @@ class _BarterScreenState extends State<BarterScreen> {
                     children: [
                       _side(
                         title: 'You give',
-                        crop: _give,
+                        material: _give,
                         kg: _giveKg,
                         dark: true,
-                        onCrop: (i) => setState(() => _give = i),
+                        onMaterial: (i) => setState(() => _give = i),
                         onKg: (v) => setState(() => _giveKg = v),
                       ),
                       const SizedBox(height: 14),
                       _side(
                         title: 'You want',
-                        crop: _want,
+                        material: _want,
                         kg: _wantKg,
                         dark: false,
-                        onCrop: (i) => setState(() => _want = i),
+                        onMaterial: (i) => setState(() => _want = i),
                         onKg: (v) => setState(() => _wantKg = v),
                       ),
                     ],
@@ -104,7 +104,7 @@ class _BarterScreenState extends State<BarterScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                          '1 ${_crops[_give]} ≈ ${(_wantKg / _giveKg).toStringAsFixed(2)} ${_crops[_want]}',
+                          '1 ${_materials[_give]} ≈ ${(_wantKg / _giveKg).toStringAsFixed(2)} ${_materials[_want]}',
                           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                     ),
                     const Pill('Offer', tone: Tone.info),
@@ -135,10 +135,10 @@ class _BarterScreenState extends State<BarterScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Maize 1,500 kg → Rice 900 kg',
+                          Text('Cardboard 1,500 kg → PET 420 kg',
                               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
                           SizedBox(height: 2),
-                          Text('Venkat Coop · Karimnagar',
+                          Text('Venkat Scrap Co · Kukatpally',
                               style: TextStyle(color: C.muted, fontSize: 12.5)),
                         ],
                       ),
@@ -168,10 +168,10 @@ class _BarterScreenState extends State<BarterScreen> {
 
   Widget _side({
     required String title,
-    required int crop,
+    required int material,
     required double kg,
     required bool dark,
-    required ValueChanged<int> onCrop,
+    required ValueChanged<int> onMaterial,
     required ValueChanged<double> onKg,
   }) {
     final fg = dark ? Colors.white : C.ink;
@@ -207,12 +207,12 @@ class _BarterScreenState extends State<BarterScreen> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),
-              itemCount: _crops.length,
+              itemCount: _materials.length,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (context, i) {
-                final sel = i == crop;
+                final sel = i == material;
                 return Tap(
-                  onTap: () => onCrop(i),
+                  onTap: () => onMaterial(i),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -223,7 +223,7 @@ class _BarterScreenState extends State<BarterScreen> {
                           : (dark ? Colors.white.withValues(alpha: .1) : C.cream),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Text('${kCropEmoji[_crops[i]]}  ${_crops[i]}',
+                    child: Text('${kMaterialEmoji[_materials[i]]}  ${_materials[i]}',
                         style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 13,

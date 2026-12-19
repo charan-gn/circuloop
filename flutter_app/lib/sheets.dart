@@ -17,7 +17,7 @@ Future<void> showRegisterSheet(BuildContext context) {
   );
 }
 
-Future<void> showQrSheet(BuildContext context, Batch b) {
+Future<void> showQrSheet(BuildContext context, Lot b) {
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -25,7 +25,7 @@ Future<void> showQrSheet(BuildContext context, Batch b) {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('${b.emoji}  ${b.crop} · ${num0(b.kg)} kg',
+          Text('${b.emoji}  ${b.material} · ${num0(b.kg)} kg',
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Text('Buyers scan this to verify the full chain',
@@ -98,8 +98,8 @@ class _RegisterBody extends StatefulWidget {
 }
 
 class _RegisterBodyState extends State<_RegisterBody> {
-  static const crops = ['Wheat', 'Rice', 'Maize', 'Chilli', 'Cotton'];
-  int _crop = 0;
+  static const materials = ['PET', 'Cardboard', 'Metal', 'E-waste', 'Cooking oil'];
+  int _material = 0;
   int _grade = 0;
   final _kg = TextEditingController(text: '1000');
 
@@ -116,23 +116,23 @@ class _RegisterBodyState extends State<_RegisterBody> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('Register batch',
+          const Text('Register lot',
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -.5)),
           const SizedBox(height: 4),
           const Text('Signed on this phone, even with no signal.',
               style: TextStyle(color: C.muted, fontSize: 14)),
           const SizedBox(height: 20),
-          const Text('Crop', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+          const Text('Material', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (var i = 0; i < crops.length; i++)
-                Choice(crops[i],
-                    emoji: kCropEmoji[crops[i]],
-                    selected: _crop == i,
-                    onTap: () => setState(() => _crop = i)),
+              for (var i = 0; i < materials.length; i++)
+                Choice(materials[i],
+                    emoji: kMaterialEmoji[materials[i]],
+                    selected: _material == i,
+                    onTap: () => setState(() => _material = i)),
             ],
           ),
           const SizedBox(height: 18),
@@ -166,7 +166,7 @@ class _RegisterBodyState extends State<_RegisterBody> {
             'Sign & queue',
             icon: Icons.draw_rounded,
             onTap: () {
-              toast(context, 'BATCH_REGISTER signed · queued for relay');
+              toast(context, 'LOT_CREATE signed · queued for relay');
               Navigator.of(context).pop();
             },
           ),

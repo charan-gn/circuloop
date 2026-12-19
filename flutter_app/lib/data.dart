@@ -15,57 +15,57 @@ String num0(int n) {
 
 String rupees(int paise) => '₹${(paise / 100).toStringAsFixed(2)}';
 
-const kCropEmoji = {
-  'Wheat': '🌾',
-  'Rice': '🍚',
-  'Maize': '🌽',
-  'Chilli': '🌶️',
-  'Cotton': '🌿',
+const kMaterialEmoji = {
+  'PET': '🧴',
+  'Cardboard': '📦',
+  'Metal': '🔩',
+  'E-waste': '🔌',
+  'Cooking oil': '🛢️',
 };
 
-enum BatchStatus { registered, inTransit, delivered, flagged }
+enum LotStatus { registered, inTransit, delivered, flagged }
 
-extension BatchStatusX on BatchStatus {
+extension LotStatusX on LotStatus {
   String get label {
     switch (this) {
-      case BatchStatus.registered:
+      case LotStatus.registered:
         return 'Registered';
-      case BatchStatus.inTransit:
+      case LotStatus.inTransit:
         return 'In transit';
-      case BatchStatus.delivered:
+      case LotStatus.delivered:
         return 'Delivered';
-      case BatchStatus.flagged:
+      case LotStatus.flagged:
         return 'Tamper flag';
     }
   }
 
   Tone get tone {
     switch (this) {
-      case BatchStatus.registered:
+      case LotStatus.registered:
         return Tone.info;
-      case BatchStatus.inTransit:
+      case LotStatus.inTransit:
         return Tone.warn;
-      case BatchStatus.delivered:
+      case LotStatus.delivered:
         return Tone.good;
-      case BatchStatus.flagged:
+      case LotStatus.flagged:
         return Tone.bad;
     }
   }
 }
 
-class Batch {
+class Lot {
   final String id;
-  final String crop;
+  final String material;
   final int kg;
   final String grade;
   final String region;
-  final BatchStatus status;
+  final LotStatus status;
   final double progress;
   final int tamper;
 
-  const Batch({
+  const Lot({
     required this.id,
-    required this.crop,
+    required this.material,
     required this.kg,
     required this.grade,
     required this.region,
@@ -74,105 +74,83 @@ class Batch {
     this.tamper = 0,
   });
 
-  String get emoji => kCropEmoji[crop] ?? '🌱';
+  String get emoji => kMaterialEmoji[material] ?? '♻️';
   String get shortId => '${id.substring(0, 6)}…${id.substring(id.length - 4)}';
 }
 
-const kBatches = <Batch>[
-  Batch(
+const kLots = <Lot>[
+  Lot(
     id: '6f3a91c2d84be07a15c3f9d2',
-    crop: 'Wheat',
-    kg: 4200,
+    material: 'PET',
+    kg: 420,
     grade: 'A',
-    region: 'Warangal',
-    status: BatchStatus.inTransit,
+    region: 'Medchal',
+    status: LotStatus.inTransit,
     progress: .62,
   ),
-  Batch(
+  Lot(
     id: 'a91c07be3d5f482e60b1c7a9',
-    crop: 'Rice',
-    kg: 2800,
+    material: 'Cardboard',
+    kg: 1800,
     grade: 'A',
-    region: 'Nizamabad',
-    status: BatchStatus.registered,
+    region: 'Kukatpally',
+    status: LotStatus.registered,
     progress: .08,
   ),
-  Batch(
+  Lot(
     id: 'e7b2d905a1c8463f9d27e3b0',
-    crop: 'Maize',
-    kg: 3600,
+    material: 'Metal',
+    kg: 650,
     grade: 'A',
-    region: 'Karimnagar',
-    status: BatchStatus.flagged,
+    region: 'Jeedimetla',
+    status: LotStatus.flagged,
     progress: .8,
     tamper: 2,
   ),
-  Batch(
+  Lot(
     id: 'c40de1b9f7a3265d8e0b94f1',
-    crop: 'Chilli',
-    kg: 950,
+    material: 'E-waste',
+    kg: 180,
     grade: 'B',
-    region: 'Guntur',
-    status: BatchStatus.delivered,
+    region: 'Uppal',
+    status: LotStatus.delivered,
     progress: 1,
   ),
 ];
 
 class Listing {
-  final String crop;
+  final String material;
   final int kg;
   final int paise;
   final String seller;
   final String region;
   final String grade;
-  const Listing(this.crop, this.kg, this.paise, this.seller, this.region, this.grade);
-  String get emoji => kCropEmoji[crop] ?? '🌱';
+  const Listing(this.material, this.kg, this.paise, this.seller, this.region, this.grade);
+  String get emoji => kMaterialEmoji[material] ?? '♻️';
 }
 
 const kListings = <Listing>[
-  Listing('Wheat', 5000, 2500, 'Lakshmi Farms', 'Warangal', 'A'),
-  Listing('Rice', 3200, 4150, 'Sai Agro', 'Nizamabad', 'A'),
-  Listing('Maize', 6400, 2080, 'Venkat Coop', 'Karimnagar', 'B'),
-  Listing('Chilli', 1200, 18900, 'Gowri Spices', 'Guntur', 'A'),
-  Listing('Cotton', 2400, 6820, 'Ramesh & Sons', 'Adilabad', 'B'),
+  Listing('PET', 1200, 1800, 'Sri Sai Recyclers', 'Medchal', 'A'),
+  Listing('Cardboard', 3500, 1100, 'Venkat Scrap Co', 'Kukatpally', 'A'),
+  Listing('Metal', 2200, 3400, 'Ramesh & Sons', 'Jeedimetla', 'B'),
+  Listing('E-waste', 400, 9500, 'Gowri E-Cycle', 'Uppal', 'A'),
+  Listing('Cooking oil', 800, 5200, 'Lakshmi Traders', 'Patancheru', 'B'),
 ];
 
 class OrderItem {
-  final String crop;
+  final String material;
   final int kg;
   final int paise;
   final String party;
   final int step; // 0 placed, 1 accepted, 2 delivered
-  const OrderItem(this.crop, this.kg, this.paise, this.party, this.step);
-  String get emoji => kCropEmoji[crop] ?? '🌱';
+  const OrderItem(this.material, this.kg, this.paise, this.party, this.step);
+  String get emoji => kMaterialEmoji[material] ?? '♻️';
 }
 
 const kOrders = <OrderItem>[
-  OrderItem('Wheat', 1200, 2500, 'Lakshmi Farms', 1),
-  OrderItem('Rice', 800, 4150, 'Sai Agro', 0),
-  OrderItem('Maize', 2000, 2080, 'Venkat Coop', 2),
-];
-
-class PriceRow {
-  final String crop;
-  final int paise;
-  final double change;
-  final List<double> series;
-  const PriceRow(this.crop, this.paise, this.change, this.series);
-  String get emoji => kCropEmoji[crop] ?? '🌱';
-}
-
-const kPrices = <PriceRow>[
-  PriceRow('Wheat', 2500, 4.2,
-      [2310, 2340, 2330, 2390, 2420, 2400, 2440, 2460, 2450, 2480, 2490, 2500]),
-  PriceRow('Rice', 4150, 1.1,
-      [4080, 4090, 4070, 4100, 4110, 4090, 4120, 4130, 4125, 4140, 4145, 4150]),
-  PriceRow('Maize', 2080, -2.3,
-      [2180, 2170, 2150, 2160, 2140, 2130, 2120, 2110, 2100, 2095, 2085, 2080]),
-  PriceRow('Chilli', 18900, 6.8,
-      [17400, 17600, 17900, 17800, 18100, 18300, 18200, 18500, 18600, 18700, 18800, 18900]),
-  PriceRow('Cotton', 6820, -0.6,
-      [6900, 6880, 6890, 6860, 6870, 6850, 6840, 6845, 6830, 6835, 6825, 6820]),
+  OrderItem('PET', 300, 1800, 'Sri Sai Recyclers', 1),
+  OrderItem('Cardboard', 800, 1100, 'Venkat Scrap Co', 0),
+  OrderItem('Metal', 500, 3400, 'Ramesh & Sons', 2),
 ];
 
 class Activity {
@@ -186,10 +164,9 @@ class Activity {
 }
 
 const kActivity = <Activity>[
-  Activity('Order accepted', 'Wheat · 1,200 kg · Lakshmi Farms', '2m', 'order', Tone.good, 'Accepted'),
+  Activity('Order accepted', 'PET · 300 kg · Sri Sai Recyclers', '2m', 'order', Tone.good, 'Accepted'),
   Activity('GPS fix signed', 'Box 3f2a · 90 fixes on trace', '6m', 'gps', Tone.info, 'Signed'),
-  Activity('Tamper alert', 'Maize batch · movement spike', '31m', 'tamper', Tone.bad, 'Flagged'),
-  Activity('Price table v14', 'Signed by ledger · wheat ₹25.00', '1h', 'price', Tone.neutral, 'Verified'),
+  Activity('Tamper alert', 'Metal lot · movement spike', '31m', 'tamper', Tone.bad, 'Flagged'),
 ];
 
 class OutboxMsg {
@@ -203,6 +180,6 @@ class OutboxMsg {
 const kOutbox = <OutboxMsg>[
   OutboxMsg('ORDER', '9c41ae07f2b3', 142, false),
   OutboxMsg('TAMPER_ALERT', '3be07d91c5a8', 118, false),
-  OutboxMsg('BATCH_REGISTER', 'f10a62dd8e47', 176, true),
+  OutboxMsg('LOT_CREATE', 'f10a62dd8e47', 176, true),
   OutboxMsg('BIND', '7a55c3e901bd', 96, true),
 ];
