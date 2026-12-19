@@ -1,0 +1,4 @@
+exception: LedgerException
+fields:
+  message: String
+  code: String

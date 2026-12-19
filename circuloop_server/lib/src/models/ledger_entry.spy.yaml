@@ -1,0 +1,14 @@
+class: LedgerEntry
+table: ledger_entry
+fields:
+  id: int?
+  seq: int, unique
+  msgId: String, unique
+  type: int
+  actorId: String
+  bytes: String
+  receivedAt: DateTime
+  status: String
+  statusCode: int
+  reasonCode: int
+  ledgerHash: String

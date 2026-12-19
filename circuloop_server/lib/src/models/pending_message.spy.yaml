@@ -1,0 +1,9 @@
+class: PendingMessage
+table: pending_message
+fields:
+  id: int?
+  msgId: String, unique
+  missingDependency: String
+  retryCount: int, default=0
+  createdAt: DateTime, default=now
+  updatedAt: DateTime, default=now

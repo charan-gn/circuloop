@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "sqlite3": []
+  },
+  "config": {
+    "build_asset_types": [
+      "code_assets/code"
+    ],
+    "extensions": {
+      "code_assets": {
+        "link_mode_preference": "dynamic",
+        "target_architecture": "x64",
+        "target_os": "windows"
+      }
+    },
+    "linking_enabled": false
+  },
+  "out_dir_shared": "C:\\Users\\rkpal\\source\\repos\\circuloop\\.dart_tool\\hooks_runner\\shared\\sqlite3_connection_pool\\build\\",
+  "out_file": "C:\\Users\\rkpal\\source\\repos\\circuloop\\.dart_tool\\hooks_runner\\sqlite3_connection_pool\\8e04c28b44\\output.json",
+  "package_name": "sqlite3_connection_pool",
+  "package_root": "C:\\Users\\rkpal\\AppData\\Local\\Pub\\Cache\\hosted\\pub.dev\\sqlite3_connection_pool-0.2.18\\",
+  "user_defines": {}
+}

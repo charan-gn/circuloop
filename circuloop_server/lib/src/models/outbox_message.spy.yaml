@@ -1,0 +1,10 @@
+class: OutboxMessage
+table: outbox
+fields:
+  id: int?
+  noticeId: int
+  actorId: String
+  kind: int
+  payload: String
+  delivered: bool, default=false
+  createdAt: DateTime, default=now

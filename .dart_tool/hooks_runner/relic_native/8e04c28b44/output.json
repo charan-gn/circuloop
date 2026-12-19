@@ -1,0 +1,20 @@
+{
+  "assets": [
+    {
+      "encoding": {
+        "file": "C:\\Users\\rkpal\\AppData\\Local\\Pub\\Cache\\hosted\\pub.dev\\relic_native-2.0.0\\binary\\windows-x64\\relic_native.dll",
+        "id": "package:relic_native/relic_native.dart",
+        "link_mode": {
+          "type": "dynamic_loading_bundle"
+        }
+      },
+      "type": "code_assets/code"
+    }
+  ],
+  "assets_for_linking": {},
+  "dependencies": [
+    "C:\\Users\\rkpal\\AppData\\Local\\Pub\\Cache\\hosted\\pub.dev\\relic_native-2.0.0\\binary\\windows-x64\\relic_native.dll"
+  ],
+  "status": "success",
+  "timestamp": "2026-12-19 15:37:02.000"
+}

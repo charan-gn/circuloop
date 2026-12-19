@@ -1,0 +1,10 @@
+class: Checkpoint
+table: checkpoint
+fields:
+  id: int?
+  seq: int, unique
+  fromSeq: int
+  merkleRoot: String
+  headHash: String
+  signedBytes: String
+  createdAt: DateTime, default=now

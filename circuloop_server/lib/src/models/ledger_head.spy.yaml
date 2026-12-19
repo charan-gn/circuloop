@@ -1,0 +1,7 @@
+class: LedgerHead
+table: ledger_head
+fields:
+  id: int?
+  seq: int, default=0
+  headHash: String
+  updatedAt: DateTime, default=now

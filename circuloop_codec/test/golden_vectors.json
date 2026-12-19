@@ -1,0 +1,485 @@
+{
+  "protocolVersion": 1,
+  "generatedBy": "tool/make_golden_vectors.dart",
+  "vectors": [
+    {
+      "name": "announce",
+      "type": 1,
+      "typeName": "ANNOUNCE",
+      "ts": 1795000000,
+      "flags": 0,
+      "toIdHex": null,
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "pubkey": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+        "caps": 15,
+        "nick": "circuloop"
+      },
+      "bodyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed0f0963697263756c6f6f70",
+      "unsignedHex": "0101006afd86c0bc609618bfe80ad82c020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed0f0963697263756c6f6f70",
+      "msgIdHex": "94044c89c337df9ce5d3c3fe",
+      "signedMessageHex": "0101006afd86c0bc609618bfe80ad82c020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed0f0963697263756c6f6f709395b2322efd2792f2071794e896aa2450a1e2b984639d2729fb32f4ff9a133936a81ed5fcc9ffeee422bd710aad6afd6ddb39191f4a9824c035aca3a6878ef1",
+      "signedLength": 124
+    },
+    {
+      "name": "listing",
+      "type": 16,
+      "typeName": "LISTING",
+      "ts": 1795000000,
+      "flags": 0,
+      "toIdHex": null,
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "crop": 1,
+        "qtyKg": 120,
+        "askPaise": 1500,
+        "region": 2,
+        "validUntil": 1795003600,
+        "grade": 2,
+        "batchId": "c1b2c3d4e5f60718293a4b5c"
+      },
+      "bodyHex": "0100000078000005dc026afd94d002c1b2c3d4e5f60718293a4b5c",
+      "unsignedHex": "0110006afd86c0bc609618bfe80ad81b0100000078000005dc026afd94d002c1b2c3d4e5f60718293a4b5c",
+      "msgIdHex": "1d28020f6c4fac5ad7d09de0",
+      "signedMessageHex": "0110006afd86c0bc609618bfe80ad81b0100000078000005dc026afd94d002c1b2c3d4e5f60718293a4b5c497118fd248d8a08ba2f5f05337ef53ccd965af6fe1f875c4a17cf90f5b6ba546572113159d2438c4002f0e412d74a42cc7133460dbf2dd26a5b42552c2f75bb",
+      "signedLength": 107
+    },
+    {
+      "name": "order",
+      "type": 17,
+      "typeName": "ORDER",
+      "ts": 1795000000,
+      "flags": 1,
+      "toIdHex": "52f50667e2ca598c",
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "listingId": "a1b2c3d4e5f60718293a4b5c",
+        "qtyKg": 25,
+        "bidPaise": 1400,
+        "validUntil": 1795001800
+      },
+      "bodyHex": "a1b2c3d4e5f60718293a4b5c00000019000005786afd8dc8",
+      "unsignedHex": "0111016afd86c0bc609618bfe80ad852f50667e2ca598c18a1b2c3d4e5f60718293a4b5c00000019000005786afd8dc8",
+      "msgIdHex": "232b375c8f6269a28b996b9e",
+      "signedMessageHex": "0111016afd86c0bc609618bfe80ad852f50667e2ca598c18a1b2c3d4e5f60718293a4b5c00000019000005786afd8dc801d5bc9f26c8c0169740b6d80221915e16ab730dff4cba3e9cd4f3bca90cef0a0902069bdcddcb9011e3650468b4d679bd89ee5c4962187ae74d08b2b9470440",
+      "signedLength": 112
+    },
+    {
+      "name": "order_accept",
+      "type": 18,
+      "typeName": "ORDER_ACCEPT",
+      "ts": 1795000000,
+      "flags": 1,
+      "toIdHex": "52f50667e2ca598c",
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "orderId": "b1b2c3d4e5f60718293a4b5c"
+      },
+      "bodyHex": "b1b2c3d4e5f60718293a4b5c",
+      "unsignedHex": "0112016afd86c0bc609618bfe80ad852f50667e2ca598c0cb1b2c3d4e5f60718293a4b5c",
+      "msgIdHex": "33f74bb8fcdc91f005d579b9",
+      "signedMessageHex": "0112016afd86c0bc609618bfe80ad852f50667e2ca598c0cb1b2c3d4e5f60718293a4b5c3137475e1a5cd6e843252ae48e3f1818a7d0a66218fe2ba0c243b6c5743439f2551bb11a15331162bb3c85437d2a6d3e2e3caed7fe6a815a07fa3fec6ca4a4d9",
+      "signedLength": 100
+    },
+    {
+      "name": "order_cancel",
+      "type": 19,
+      "typeName": "ORDER_CANCEL",
+      "ts": 1795000000,
+      "flags": 1,
+      "toIdHex": "52f50667e2ca598c",
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "orderId": "b1b2c3d4e5f60718293a4b5c"
+      },
+      "bodyHex": "b1b2c3d4e5f60718293a4b5c",
+      "unsignedHex": "0113016afd86c0bc609618bfe80ad852f50667e2ca598c0cb1b2c3d4e5f60718293a4b5c",
+      "msgIdHex": "3833ccf759db9338efddf600",
+      "signedMessageHex": "0113016afd86c0bc609618bfe80ad852f50667e2ca598c0cb1b2c3d4e5f60718293a4b5c605d7a1cc32d52584e206f1022fc90df380b1273c6a08162a02ca62024ced6957db021ca5469e2419910c66ec5e5df6e84ae8a5f3ff5f53445a548617c0cc9e5",
+      "signedLength": 100
+    },
+    {
+      "name": "delivered",
+      "type": 20,
+      "typeName": "DELIVERED",
+      "ts": 1795000000,
+      "flags": 1,
+      "toIdHex": "52f50667e2ca598c",
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "orderId": "b1b2c3d4e5f60718293a4b5c"
+      },
+      "bodyHex": "b1b2c3d4e5f60718293a4b5c",
+      "unsignedHex": "0114016afd86c0bc609618bfe80ad852f50667e2ca598c0cb1b2c3d4e5f60718293a4b5c",
+      "msgIdHex": "079ee5527fbb8cac0fb5921d",
+      "signedMessageHex": "0114016afd86c0bc609618bfe80ad852f50667e2ca598c0cb1b2c3d4e5f60718293a4b5c6cb3715244e2cf55a1b25154d929c842b5f1845b47d05f27c62f7e9c1afc3a9b1f04259674fc9ac8a8b0499b60f1050c02a4488ccc5b8fff4ae88222280ce7ad",
+      "signedLength": 100
+    },
+    {
+      "name": "barter_offer",
+      "type": 21,
+      "typeName": "BARTER_OFFER",
+      "ts": 1795000000,
+      "flags": 0,
+      "toIdHex": null,
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "giveCrop": 1,
+        "giveKg": 10,
+        "wantCrop": 2,
+        "wantKg": 4,
+        "region": 2,
+        "validUntil": 1795007200
+      },
+      "bodyHex": "010000000a0200000004026afda2e0",
+      "unsignedHex": "0115006afd86c0bc609618bfe80ad80f010000000a0200000004026afda2e0",
+      "msgIdHex": "b3d806b16f2202335fd22a0a",
+      "signedMessageHex": "0115006afd86c0bc609618bfe80ad80f010000000a0200000004026afda2e0f1971d9d12ffa5bb22cc968d7f48ab88d7d5984f9ab2b7c773578ba88c6b1ace0e77d9b1488c28b836232dbbc664b8864d853c9b4e587a5a7768f176dd59a896",
+      "signedLength": 95
+    },
+    {
+      "name": "barter_accept",
+      "type": 22,
+      "typeName": "BARTER_ACCEPT",
+      "ts": 1795000000,
+      "flags": 1,
+      "toIdHex": "52f50667e2ca598c",
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "offerId": "b1b2c3d4e5f60718293a4b5c"
+      },
+      "bodyHex": "b1b2c3d4e5f60718293a4b5c",
+      "unsignedHex": "0116016afd86c0bc609618bfe80ad852f50667e2ca598c0cb1b2c3d4e5f60718293a4b5c",
+      "msgIdHex": "c14f6007127164eefc1b25b7",
+      "signedMessageHex": "0116016afd86c0bc609618bfe80ad852f50667e2ca598c0cb1b2c3d4e5f60718293a4b5cd70a40cde831b4e744353b4618a83bdbe08fd02d77f00f61d983fae12920d7c1fde2d9562e76a54936c478687ac12c9bdd2c291a61137cccd1b3959588fa9ab2",
+      "signedLength": 100
+    },
+    {
+      "name": "tamper_alert",
+      "type": 32,
+      "typeName": "TAMPER_ALERT",
+      "ts": 1795000000,
+      "flags": 0,
+      "toIdHex": null,
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "batchId": "c1b2c3d4e5f60718293a4b5c",
+        "kind": 1,
+        "latMicro": 12897110,
+        "lonMicro": 77594610,
+        "detectedTs": 1795000000
+      },
+      "bodyHex": "c1b2c3d4e5f60718293a4b5c0100c4cb56049ffff26afd86c0",
+      "unsignedHex": "0120006afd86c0bc609618bfe80ad819c1b2c3d4e5f60718293a4b5c0100c4cb56049ffff26afd86c0",
+      "msgIdHex": "6e19918b6e83d7ba694936b7",
+      "signedMessageHex": "0120006afd86c0bc609618bfe80ad819c1b2c3d4e5f60718293a4b5c0100c4cb56049ffff26afd86c0253180d85c0bdf3ac77d87afb4a52979adc37582ace3bef70928e795810aa240a58fac83e1ef73880a9c31fce6453fc5550fee726be537875442f3f84a8790c0",
+      "signedLength": 105
+    },
+    {
+      "name": "batch_register",
+      "type": 33,
+      "typeName": "BATCH_REGISTER",
+      "ts": 1795000000,
+      "flags": 0,
+      "toIdHex": null,
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "crop": 1,
+        "weightKg": 500,
+        "harvestTs": 1794913600,
+        "region": 2,
+        "grade": 1
+      },
+      "bodyHex": "01000001f46afc35400201",
+      "unsignedHex": "0121006afd86c0bc609618bfe80ad80b01000001f46afc35400201",
+      "msgIdHex": "04d9dc572ac88c27a69e5e73",
+      "signedMessageHex": "0121006afd86c0bc609618bfe80ad80b01000001f46afc354002014b96d5347f657e835cc7b57e88d8ed0aec9a6f6cb9a0e400432c8654003b527e3f4fae7290ad6eb3bbde43b555baf67e3f1b8dfe63986877c35d937a531bf117",
+      "signedLength": 91
+    },
+    {
+      "name": "bind",
+      "type": 35,
+      "typeName": "BIND",
+      "ts": 1795000000,
+      "flags": 0,
+      "toIdHex": null,
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "batchId": "c1b2c3d4e5f60718293a4b5c",
+        "boxId": "52f50667e2ca598c"
+      },
+      "bodyHex": "c1b2c3d4e5f60718293a4b5c52f50667e2ca598c",
+      "unsignedHex": "0123006afd86c0bc609618bfe80ad814c1b2c3d4e5f60718293a4b5c52f50667e2ca598c",
+      "msgIdHex": "be50c13122ed9acaf6ecd753",
+      "signedMessageHex": "0123006afd86c0bc609618bfe80ad814c1b2c3d4e5f60718293a4b5c52f50667e2ca598cfcf8368f909732e401cbfa5e9abdd71b7822a18c2b7f67e081875fd9af3b5bba12d31d58311535fd64c04a929fdabaac9e6ce7a1b39163320960723af96591f1",
+      "signedLength": 100
+    },
+    {
+      "name": "price_table",
+      "type": 64,
+      "typeName": "PRICE_TABLE",
+      "ts": 1795000000,
+      "flags": 3,
+      "toIdHex": "bc609618bfe80ad8",
+      "signerPrivateKeyHex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "signerPubkeyHex": "0351a7580833898ea1b183cbd7350a4099078c6ef1c1e18e970cd7683035f25e7d",
+      "body": {
+        "region": 2,
+        "version": 7,
+        "asOf": 1795000000,
+        "part": 1,
+        "parts": 1,
+        "rows": [
+          {
+            "crop": 1,
+            "pricePaise": 1500,
+            "trades": 12
+          },
+          {
+            "crop": 2,
+            "pricePaise": 420,
+            "trades": 3
+          }
+        ]
+      },
+      "bodyHex": "02000000076afd86c0010102010005dc0c020001a403",
+      "unsignedHex": "0140036afd86c02ea06a7bca900cd2bc609618bfe80ad81602000000076afd86c0010102010005dc0c020001a403",
+      "msgIdHex": "4adf720290e19bcb424bbc2f",
+      "signedMessageHex": "0140036afd86c02ea06a7bca900cd2bc609618bfe80ad81602000000076afd86c0010102010005dc0c020001a403b4e6f8574def4dbe6ee3e2df0617a64df80211c12eb96ed42f7ccf098d6a03198bfd1c86a3ff0412a9ae01768bc2a1d7d0c3c8aeffde186d9e21dea51e2bed5d",
+      "signedLength": 110
+    },
+    {
+      "name": "price_beacon",
+      "type": 65,
+      "typeName": "PRICE_BEACON",
+      "ts": 1795000000,
+      "flags": 3,
+      "toIdHex": "bc609618bfe80ad8",
+      "signerPrivateKeyHex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "signerPubkeyHex": "0351a7580833898ea1b183cbd7350a4099078c6ef1c1e18e970cd7683035f25e7d",
+      "body": {
+        "region": 2,
+        "version": 7,
+        "hash8": "0123456789abcdef"
+      },
+      "bodyHex": "02000000070123456789abcdef",
+      "unsignedHex": "0141036afd86c02ea06a7bca900cd2bc609618bfe80ad80d02000000070123456789abcdef",
+      "msgIdHex": "4ce33c95afe4fc6f0a805624",
+      "signedMessageHex": "0141036afd86c02ea06a7bca900cd2bc609618bfe80ad80d02000000070123456789abcdef3a9fd00daf6d7426911deda79b89ffc3926d78425e864c49298e755c397088a175023932cad2e078aee54379d9e97caba2cc2bd22132222afd31f31b9b04aa9e",
+      "signedLength": 101
+    },
+    {
+      "name": "receipt",
+      "type": 66,
+      "typeName": "RECEIPT",
+      "ts": 1795000000,
+      "flags": 3,
+      "toIdHex": "bc609618bfe80ad8",
+      "signerPrivateKeyHex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "signerPubkeyHex": "0351a7580833898ea1b183cbd7350a4099078c6ef1c1e18e970cd7683035f25e7d",
+      "body": {
+        "msgId": "a1b2c3d4e5f60718293a4b5c",
+        "status": 0,
+        "reason": 0,
+        "seq": 42,
+        "head8": "1122334455667788"
+      },
+      "bodyHex": "a1b2c3d4e5f60718293a4b5c00000000002a1122334455667788",
+      "unsignedHex": "0142036afd86c02ea06a7bca900cd2bc609618bfe80ad81aa1b2c3d4e5f60718293a4b5c00000000002a1122334455667788",
+      "msgIdHex": "0b00b7d18828631df6de0839",
+      "signedMessageHex": "0142036afd86c02ea06a7bca900cd2bc609618bfe80ad81aa1b2c3d4e5f60718293a4b5c00000000002a1122334455667788dfe7586b0b8abe9bbab97c20298e6cb1b5da68c614a9bcb97d0644451765ac2359cab6078ab6389273227f905059cfd895e384d399321385bd7da17d073b1e94",
+      "signedLength": 114
+    },
+    {
+      "name": "notice",
+      "type": 67,
+      "typeName": "NOTICE",
+      "ts": 1795000000,
+      "flags": 3,
+      "toIdHex": "bc609618bfe80ad8",
+      "signerPrivateKeyHex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "signerPubkeyHex": "0351a7580833898ea1b183cbd7350a4099078c6ef1c1e18e970cd7683035f25e7d",
+      "body": {
+        "kind": 19,
+        "refId": "c1b2c3d4e5f60718293a4b5c",
+        "seq": 42,
+        "qtyG": 12000,
+        "detail": 2
+      },
+      "bodyHex": "13c1b2c3d4e5f60718293a4b5c0000002a00002ee000000002",
+      "unsignedHex": "0143036afd86c02ea06a7bca900cd2bc609618bfe80ad81913c1b2c3d4e5f60718293a4b5c0000002a00002ee000000002",
+      "msgIdHex": "c87332bd0a5ae27482a12671",
+      "signedMessageHex": "0143036afd86c02ea06a7bca900cd2bc609618bfe80ad81913c1b2c3d4e5f60718293a4b5c0000002a00002ee000000002d6ddaa0d811ba024db8e72862d1f49b2f7470e4921f171f0e10f8732ee5ffe8b57ac7e38b5e49a21730aa771d4f0318553e2a0719472555543a57dd6715655cb",
+      "signedLength": 113
+    },
+    {
+      "name": "checkpoint",
+      "type": 68,
+      "typeName": "CHECKPOINT",
+      "ts": 1795000000,
+      "flags": 3,
+      "toIdHex": "bc609618bfe80ad8",
+      "signerPrivateKeyHex": "3333333333333333333333333333333333333333333333333333333333333333",
+      "signerPubkeyHex": "0351a7580833898ea1b183cbd7350a4099078c6ef1c1e18e970cd7683035f25e7d",
+      "body": {
+        "seq": 20,
+        "fromSeq": 0,
+        "merkleRoot": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "headHash": "fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0",
+        "issuedAt": 1795000000
+      },
+      "bodyHex": "0000001400000000000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1ffffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e06afd86c0",
+      "unsignedHex": "0144036afd86c02ea06a7bca900cd2bc609618bfe80ad84c0000001400000000000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1ffffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e06afd86c0",
+      "msgIdHex": "5b126398540cf3c0cdecd08b",
+      "signedMessageHex": "0144036afd86c02ea06a7bca900cd2bc609618bfe80ad84c0000001400000000000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1ffffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e06afd86c00797a7d2aa934ef84834d73edd3a4764560d71f9d8f75b88bd3aa1d556a7b10a17ae32a5254d495d002501be244beb7c6ffa60fb6e40d3b4261a5f2d8e86354e",
+      "signedLength": 164
+    },
+    {
+      "name": "lot_create",
+      "type": 80,
+      "typeName": "LOT_CREATE",
+      "ts": 1795000000,
+      "flags": 0,
+      "toIdHex": null,
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "material": 0,
+        "condition": 1,
+        "grade": 1,
+        "contaminationBps": 250,
+        "weightG": 50000
+      },
+      "bodyHex": "00010100fa0000c350",
+      "unsignedHex": "0150006afd86c0bc609618bfe80ad80900010100fa0000c350",
+      "msgIdHex": "11c2c830f503cade76273d69",
+      "signedMessageHex": "0150006afd86c0bc609618bfe80ad80900010100fa0000c3500e383e8e381f95905f2b70e311e3b8967c8e20ee6192a137bf5f338a51d3c257f1ae117ddffe9e716c185da2e185cf75e53289672e4871065e7dc1f5a0b7770e",
+      "signedLength": 89
+    },
+    {
+      "name": "lot_handover",
+      "type": 81,
+      "typeName": "LOT_HANDOVER",
+      "ts": 1795000000,
+      "flags": 1,
+      "toIdHex": "52f50667e2ca598c",
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "lotId": "d1b2c3d4e5f60718293a4b5c"
+      },
+      "bodyHex": "d1b2c3d4e5f60718293a4b5c",
+      "unsignedHex": "0151016afd86c0bc609618bfe80ad852f50667e2ca598c0cd1b2c3d4e5f60718293a4b5c",
+      "msgIdHex": "243d2c76c7ea4640ad45f0d3",
+      "signedMessageHex": "0151016afd86c0bc609618bfe80ad852f50667e2ca598c0cd1b2c3d4e5f60718293a4b5cc3fff42286a2e5a616f3f9bda82febb9fc707fc2c9eb067cee9d35e2228aac901200e4b95af9251f12a5f18af6164838fbf03f6147dde9337d617fee86fd600f",
+      "signedLength": 100
+    },
+    {
+      "name": "lot_receive",
+      "type": 82,
+      "typeName": "LOT_RECEIVE",
+      "ts": 1795000000,
+      "flags": 0,
+      "toIdHex": null,
+      "signerPrivateKeyHex": "2222222222222222222222222222222222222222222222222222222222222222",
+      "signerPubkeyHex": "03d65a93977caa3d1b081852ff57a79e465f1660577304baead505dd3a48589cf3",
+      "body": {
+        "lotId": "d1b2c3d4e5f60718293a4b5c"
+      },
+      "bodyHex": "d1b2c3d4e5f60718293a4b5c",
+      "unsignedHex": "0152006afd86c052f50667e2ca598c0cd1b2c3d4e5f60718293a4b5c",
+      "msgIdHex": "9e47e49f3c680590c910b614",
+      "signedMessageHex": "0152006afd86c052f50667e2ca598c0cd1b2c3d4e5f60718293a4b5c232fdd043fb23a01ec0f56fcac1df1da51d8b05cc942a2c7bbaa66fbdfd2ed010717bda912eef218f0cdf8d80f3902f06fb4eb595ca643c24ef607572e49b173",
+      "signedLength": 92
+    },
+    {
+      "name": "lot_split",
+      "type": 83,
+      "typeName": "LOT_SPLIT",
+      "ts": 1795000000,
+      "flags": 0,
+      "toIdHex": null,
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "parentLotId": "d1b2c3d4e5f60718293a4b5c",
+        "childWeightsG": [
+          20000,
+          15000,
+          14000
+        ]
+      },
+      "bodyHex": "d1b2c3d4e5f60718293a4b5c0300004e2000003a98000036b0",
+      "unsignedHex": "0153006afd86c0bc609618bfe80ad819d1b2c3d4e5f60718293a4b5c0300004e2000003a98000036b0",
+      "msgIdHex": "c44b66fa57ca208ce1168bc9",
+      "signedMessageHex": "0153006afd86c0bc609618bfe80ad819d1b2c3d4e5f60718293a4b5c0300004e2000003a98000036b0c3dbadacab02a7251edc9bff77da904c71a35cafe4fc563dc49575f0edf68e086ad85c90b1be1512aa849f9575a177e4135acaa1f2827b4669990d20146a5e51",
+      "signedLength": 105
+    },
+    {
+      "name": "lot_merge",
+      "type": 84,
+      "typeName": "LOT_MERGE",
+      "ts": 1795000000,
+      "flags": 0,
+      "toIdHex": null,
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "outputWeightG": 39950,
+        "inputLotIds": [
+          "d1b2c3d4e5f60718293a4b5c",
+          "d2b2c3d4e5f60718293a4b5c"
+        ]
+      },
+      "bodyHex": "00009c0e02d1b2c3d4e5f60718293a4b5cd2b2c3d4e5f60718293a4b5c",
+      "unsignedHex": "0154006afd86c0bc609618bfe80ad81d00009c0e02d1b2c3d4e5f60718293a4b5cd2b2c3d4e5f60718293a4b5c",
+      "msgIdHex": "3c3b4cfd672d9b95f309e21e",
+      "signedMessageHex": "0154006afd86c0bc609618bfe80ad81d00009c0e02d1b2c3d4e5f60718293a4b5cd2b2c3d4e5f60718293a4b5c748af3b0595c9c4019517537b0043555070f075ff4f580333ba8d0c1074f8199830ede150ccddaba4833c6b4b6c14c9fd6400d6413a287f8c35c1cd5d9613fe7",
+      "signedLength": 109
+    },
+    {
+      "name": "lot_process",
+      "type": 85,
+      "typeName": "LOT_PROCESS",
+      "ts": 1795000000,
+      "flags": 0,
+      "toIdHex": null,
+      "signerPrivateKeyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "signerPubkeyHex": "020217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+      "body": {
+        "process": 5,
+        "inputLotId": "d1b2c3d4e5f60718293a4b5c",
+        "outputs": [
+          {
+            "material": 1,
+            "grade": 2,
+            "contaminationBps": 900,
+            "weightG": 30000
+          },
+          {
+            "material": 1,
+            "grade": 4,
+            "contaminationBps": 4000,
+            "weightG": 9000
+          }
+        ]
+      },
+      "bodyHex": "05d1b2c3d4e5f60718293a4b5c02010203840000753001040fa000002328",
+      "unsignedHex": "0155006afd86c0bc609618bfe80ad81e05d1b2c3d4e5f60718293a4b5c02010203840000753001040fa000002328",
+      "msgIdHex": "4142202d0ba2014916c75f10",
+      "signedMessageHex": "0155006afd86c0bc609618bfe80ad81e05d1b2c3d4e5f60718293a4b5c02010203840000753001040fa00000232867b88a1fea064c7a9ec7b99c81b2cd1eceeb4dec0dac9169f3942d9d3d22ab4e723eb31f7f40e3e862c2922c565e2c9ab6966764d2d3ff1dee13b4b724dab0f3",
+      "signedLength": 110
+    }
+  ]
+}

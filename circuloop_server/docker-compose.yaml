@@ -1,0 +1,26 @@
+# Docker-based PostgreSQL for local development.
+#
+#   cd circuloop_server && docker compose up -d
+#
+# Then run `serverpod start` (or `dart run bin/main.dart --apply-migrations`).
+# Credentials match config/development.yaml and config/passwords.yaml.
+
+services:
+  postgres:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "8090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: circuloop
+      POSTGRES_PASSWORD: "circuloopLocalDevDbPass2026"
+    volumes:
+      - circuloop_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d circuloop"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  circuloop_pg_data:

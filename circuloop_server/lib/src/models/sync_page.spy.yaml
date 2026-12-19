@@ -1,0 +1,6 @@
+class: SyncPage
+fields:
+  entries: List<LedgerEntry>
+  nextSeq: int
+  headSeq: int
+  hasMore: bool

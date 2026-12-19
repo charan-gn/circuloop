@@ -1,0 +1,8 @@
+# Serverpod generated/client runtime artifacts
+.dart_tool/
+.packages
+build/
+.serverpod/
+config/passwords.yaml
+*.iml
+.idea/

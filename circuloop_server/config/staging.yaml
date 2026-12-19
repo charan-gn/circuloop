@@ -1,0 +1,38 @@
+apiServer:
+  port: 8080
+  publicHost: staging.examplepod.com
+  publicPort: 8080
+  publicScheme: http
+
+insightsServer:
+  port: 8081
+  publicHost: staging.examplepod.com
+  publicPort: 8081
+  publicScheme: http
+
+webServer:
+  port: 8082
+  publicHost: staging.examplepod.com
+  publicPort: 8082
+  publicScheme: http
+
+database:
+  host: localhost
+  port: 5432
+  name: circuloop_staging
+  user: postgres
+
+redis:
+  enabled: false
+
+maxRequestSize: 524288
+
+sessionLogs:
+  persistentEnabled: true
+  consoleEnabled: false
+
+futureCall:
+  enabled: true
+  executionEnabled: true
+  concurrencyLimit: 1
+  scanInterval: 5000

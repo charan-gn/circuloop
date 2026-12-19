@@ -1,0 +1,13 @@
+class: Notice
+table: notice
+fields:
+  id: int?
+  kind: int
+  refId: String
+  seq: int
+  qtyG: int
+  detail: int
+  toActorId: String
+  fromActorId: String
+  signedBytes: String
+  createdAt: DateTime, default=now

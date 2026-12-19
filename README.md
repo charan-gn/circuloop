@@ -289,3 +289,87 @@ One-time setup on a machine with your Serverpod Cloud account:
 Local deployment through Serverpod (`tools/web.sh`) was smoke-tested; Serverpod Cloud launch/deploy requires the user's Serverpod Cloud account and a hosted ledger URL, so it is not run automatically here.
 
 USB / LAN notes: `adb reverse tcp:8000 tcp:8000` lets the app reach `http://127.0.0.1:8000`; emulators use `http://10.0.2.2:8000`; LAN phones auto-detect the ledger over UDP 8100 or take the printed LAN URL. The transport box, mesh relay and sync screens are under the launcher; the collector box logs GPS/contamination offline and relays via Nearby/SMS to the first online phone, which syncs to the ledger. For a remote browser hitting `tools/web.sh`, configure `circuloop_web_server/config/development.yaml` `apiServer.publicHost`/`webServer.publicHost` (or deploy with production config) so `/assets/assets/config.json` points at the reachable API host.
+
+## Part A: running and API
+
+Part A is the signed lot ledger implemented in Dart/Serverpod (Serverpod 4.2, PostgreSQL):
+
+- `circuloop_codec/` — pure-Dart wire codec and P-256 crypto (`encode`, `decode`, `msgId`, `verify`, `derDecodeToRaw`, body builders/decoders, constants). Golden vectors in `circuloop_codec/test/golden_vectors.json`.
+- `circuloop_client/` — generated Serverpod client models/endpoints.
+- `circuloop_server/` — ledger sequencer, lot rules, pending retry, checkpoints, notices and endpoints. Migration: `circuloop_server/migrations/20261219095607766/definition.sql`.
+- `docs/circuloop-design.md` — normative frame layouts, enums, reject codes, table schema, state machine, retry/checkpoint/hash rules, endpoints and **reconstructed assumptions**.
+
+### Run locally
+
+Prerequisites: Dart SDK `^3.12.2` and either Docker (for the bundled PostgreSQL compose file) or an embedded PostgreSQL setup.
+
+```bash
+cd circuloop_server
+
+# 1. PostgreSQL 16 on localhost:8090, database `circuloop`, user `postgres`.
+#    Password comes from config/passwords.yaml (`development.database`).
+docker compose up -d
+
+# 2. Apply migrations and start the API server (http://localhost:8080).
+dart run bin/main.dart --apply-migrations
+# or, with the Serverpod CLI: `serverpod start`
+```
+
+- `config/development.yaml` points at `localhost:8090`; the server schedules the pending-message sweep when it starts (`server.dart` `run()`).
+- To run without Docker, add `dataPath: .serverpod/development/pgdata` (and `port: 8090`) under `database:` in `config/development.yaml` to use Serverpod's embedded PostgreSQL.
+- After changing models or endpoints, run `serverpod generate` from `circuloop_server` (this regenerates client code, server protocol and test tools; add a migration with `serverpod create-migration` if tables change).
+
+### Ledger signing key
+
+The ledger signs every RECEIPT, NOTICE and CHECKPOINT with a raw P-256 key stored in `circuloop_server/config/passwords.yaml`:
+
+```yaml
+development:
+  database: '...'
+  ledgerSigningKey: '<64 hex characters = 32-byte P-256 private scalar>'
+```
+
+`ledgerSigningKey` can be placed in the active run-mode section or `shared`; see `config/passwords.example.yaml`. `config/passwords.yaml` is for local development only (dummy fixed keys) — replace it with a real secret in staging/production and never commit real keys. The ledger actor id is derived from the key's public point (`SHA-256(pubkey)[0..8]`); the client verifies receipts/notices/checkpoints with the matching compressed public key.
+
+### Tests
+
+```bash
+cd circuloop_codec && dart test      # codec golden vectors + framing/crypto rules (32 tests)
+
+cd ../circuloop_server && dart test  # Serverpod integration tests against real PostgreSQL (23 tests)
+```
+
+`circuloop_server/config/test.yaml` uses embedded PostgreSQL (`dataPath: .serverpod/test/pgdata`, ephemeral ports, future-call scan 100 ms), so `dart test` needs **no Docker**. Coverage: bad signatures, DER/oversize/forged-ledger/unsigned rejects, idempotent resubmit, checkpoint + Merkle verification, 50 concurrent submits with gapless unique `seq`, out-of-order pending + retry expiry, every mass-balance/split/merge/process reject, full `split → process → merge` lineage, and `watchNotices` streaming. Run `dart analyze` in each package to check for warnings.
+
+### API summary
+
+All endpoints take/return generated Serverpod models; binary ids are `ByteData` on the wire and lowercase hex strings in models. Errors are `LedgerException(message, code)`.
+
+**`LedgerEndpoint`**
+
+| Method | Arguments | Returns | Notes |
+|---|---|---|---|
+| `submit` | `ByteData message` | `Receipt` | Full pipeline: IP limit (300/min) → frame/body validation → ledger-signed/unsigned policy → actor lookup/status → signature verify → actor limit (60/min) → single transaction with head lock, idempotency, sequencing, effects, receipt, checkpoint every 20 entries, inline pending retry. |
+| `submitBatch` | `List<ByteData> messages` | `List<Receipt>` | Sequential; hard cap 64 (`LedgerException('batch_too_large')` above 64, before processing). |
+| `getReceipt` | `ByteData msgId` (12 bytes) | `Receipt?` | Latest stored signed receipt (updated when a pending entry resolves). |
+| `syncSince` | `int sinceSeq, int limit` | `SyncPage` | Entries with `seq > sinceSeq` ascending (limit clamped 1..500), including rejected/pending entries; `nextSeq`, `headSeq`, `hasMore`. Negative `sinceSeq` → `invalid_argument`. |
+| `latestCheckpoint` | — | `Checkpoint` | Newest signed checkpoint; creates one covering uncovered entries; `no_entries` when head `seq == 0`. |
+
+**`LotEndpoint`**
+
+| Method | Arguments | Returns | Notes |
+|---|---|---|---|
+| `getLot` | `ByteData lotId` (12 bytes) | `Lot?` | Current state (`held` / `in_transit` / `consumed`). |
+| `lineage` | `ByteData lotId` (12 bytes) | `LineageView` | Ancestors, descendants and events (ordered by `seq`, `id`); missing lot → `LedgerException('lot_not_found')`. |
+| `lotsHeldBy` | `ByteData actorId` (8 bytes) | `List<Lot>` | Lots with `ownerId = actorId` and `status = 'held'`. |
+
+**`ActorEndpoint`**
+
+| Method | Arguments | Returns | Notes |
+|---|---|---|---|
+| `register` | `ByteData pubkey` (33-byte compressed P-256), `String role` | `Actor` | `actorId = SHA-256(pubkey)[0..8]`; roles: `generator`, `collector`, `processor`, `recycler`, `repairer`, `remanufacturer`, `municipal`. Idempotent for the same key+role; errors: `invalid_pubkey`, `invalid_role`, `actor_exists`. |
+| `watchNotices` | `ByteData actorId` (8 bytes) | `Stream<Notice>` | Polls the outbox (100 ms) and yields signed notices (`LOT_CREATED`, `LOT_HANDOVER`, `LOT_RECEIVED`, `LOT_SPLIT`, `LOT_MERGED`, `LOT_PROCESSED`, `PENDING`, `REJECTED`) addressed to the actor. |
+
+Generated FutureCalls for pending retry: `retryPending.sweep()` (also scheduled every 5 s while the server runs) and `retryPending.retryOne(msgIdHex)`.
+
+Lot message types accepted from registered actors (signed, ≤ 198-byte frames): `LOT_CREATE (0x50)`, `LOT_HANDOVER (0x51)`, `LOT_RECEIVE (0x52)`, `LOT_SPLIT (0x53)`, `LOT_MERGE (0x54)`, `LOT_PROCESS (0x55)`; legacy v3 client types (`0x01`–`0x23`) are accepted generically. See `docs/circuloop-design.md` for body layouts, reject reasons (1–31), notice kinds, hash/checkpoint formulas and the assumption log.

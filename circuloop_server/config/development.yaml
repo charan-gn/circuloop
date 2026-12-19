@@ -1,0 +1,49 @@
+# Local development configuration for the CircuLoop Part A ledger server.
+#
+# `docker compose up -d` in this package starts PostgreSQL on localhost:8090
+# with the database/user configured below. The password lives in
+# config/passwords.yaml under `development.database`.
+#
+# For an embedded PostgreSQL instead of Docker, add:
+#   dataPath: .serverpod/development/pgdata
+# under `database` and set `port: 8090`.
+
+apiServer:
+  port: 8080
+  publicHost: localhost
+  publicPort: 8080
+  publicScheme: http
+
+insightsServer:
+  port: 8081
+  publicHost: localhost
+  publicPort: 8081
+  publicScheme: http
+
+webServer:
+  port: 8082
+  publicHost: localhost
+  publicPort: 8082
+  publicScheme: http
+
+database:
+  host: localhost
+  port: 8090
+  name: circuloop
+  user: postgres
+
+redis:
+  enabled: false
+
+maxRequestSize: 524288
+
+sessionLogs:
+  persistentEnabled: true
+  consoleEnabled: true
+  consoleLogFormat: text
+
+futureCall:
+  enabled: true
+  executionEnabled: true
+  concurrencyLimit: 1
+  scanInterval: 500

@@ -1,0 +1,13 @@
+class: LotEvent
+table: lot_event
+fields:
+  id: int?
+  lotId: String
+  eventType: String
+  actorId: String
+  seq: int
+  msgId: String
+  parentLotIds: List<String>?
+  childLotIds: List<String>?
+  weightG: int
+  createdAt: DateTime, default=now

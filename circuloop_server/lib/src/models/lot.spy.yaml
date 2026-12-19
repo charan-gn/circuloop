@@ -1,0 +1,17 @@
+class: Lot
+table: lot
+fields:
+  id: int?
+  lotId: String, unique
+  material: int
+  condition: int
+  grade: int
+  contaminationBps: int
+  weightG: int
+  ownerId: String
+  status: String
+  pendingReceiverId: String?
+  pendingSenderId: String?
+  originMsgId: String
+  createdAt: DateTime, default=now
+  updatedAt: DateTime, default=now

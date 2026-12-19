@@ -1,0 +1,40 @@
+# Test configuration. Port 0 selects free ports; with `dataPath` Serverpod
+# starts a real embedded PostgreSQL for every test run (no Docker required).
+
+apiServer:
+  port: 0
+  publicHost: localhost
+  publicPort: 0
+  publicScheme: http
+
+insightsServer:
+  port: 0
+  publicHost: localhost
+  publicPort: 0
+  publicScheme: http
+
+webServer:
+  port: 0
+  publicHost: localhost
+  publicPort: 0
+  publicScheme: http
+
+database:
+  host: localhost
+  port: 0
+  name: circuloop_test
+  user: postgres
+  dataPath: .serverpod/test/pgdata
+
+redis:
+  enabled: false
+
+sessionLogs:
+  persistentEnabled: false
+  consoleEnabled: false
+
+futureCall:
+  enabled: true
+  executionEnabled: true
+  concurrencyLimit: 1
+  scanInterval: 100

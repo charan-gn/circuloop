@@ -1,0 +1,13 @@
+class: Receipt
+table: receipt
+fields:
+  id: int?
+  msgId: String, unique
+  status: int
+  reason: int
+  seq: int
+  head8: String
+  type: int
+  actorId: String
+  signedBytes: String
+  updatedAt: DateTime, default=now

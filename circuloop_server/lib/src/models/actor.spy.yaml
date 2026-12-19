@@ -1,0 +1,9 @@
+class: Actor
+table: actor
+fields:
+  id: int?
+  actorId: String, unique
+  pubkey: String
+  role: String
+  status: String, default='active'
+  registeredAt: DateTime, default=now
