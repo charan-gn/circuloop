@@ -4,6 +4,8 @@ import 'package:circuloop_web_client/circuloop_web_client.dart';
 // Serverpod's Flutter packages still build on package:flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../listings_repository.dart';
@@ -13,51 +15,122 @@ import 'nearby_api.dart';
 const _forest = Color(0xFF0C3B2E);
 const _moss = Color(0xFF2E7D5B);
 const _lime = Color(0xFFC8F169);
+const _limeSoft = Color(0xFFEAF4D2);
 const _cream = Color(0xFFF5F3EA);
 const _ink = Color(0xFF10201A);
 const _muted = Color(0xFF6B7A72);
 const _line = Color(0xFFE6E3D6);
+const _mintSoft = Color(0xFFEAF2EC);
+const _danger = Color(0xFFD9363E);
+const _dangerSoft = Color(0xFFFDECEC);
 
 // ───────────────────────────── languages ───────────────────────────
 const _langNames = ['English', 'हिन्दी', 'తెలుగు'];
+const _langShort = ['EN', 'हि', 'తె'];
 final ValueNotifier<int> _lang = ValueNotifier<int>(0);
 
 const _s = <String, List<String>>{
   'market': ['Market', 'बाज़ार', 'మార్కెట్'],
   'mine': ['My listings', 'मेरी लिस्टिंग', 'నా లిస్టింగ్‌లు'],
   'profile': ['Profile', 'प्रोफ़ाइल', 'ప్రొఫైల్'],
+  'nearby': ['Nearby', 'आस-पास', 'సమీపంలో'],
   'search': ['Search material, note or seller', 'खोजें', 'వెతకండి'],
   'all': ['All', 'सभी', 'అన్నీ'],
   'post': ['Post listing', 'लिस्टिंग डालें', 'లిస్టింగ్ పెట్టండి'],
   'chat': ['Chat', 'चैट', 'చాట్'],
   'retry': ['Retry', 'फिर कोशिश करें', 'మళ్ళీ ప్రయత్నించండి'],
-  'empty': ['No listings yet', 'अभी कोई लिस्टिंग नहीं', 'ఇంకా లిస్టింగ్‌లు లేవు'],
+  'empty': [
+    'No listings yet',
+    'अभी कोई लिस्टिंग नहीं',
+    'ఇంకా లిస్టింగ్‌లు లేవు',
+  ],
+  'empty_sub': [
+    'Be the first to give something a second life.',
+    'दूसरी ज़िंदगी देने वाले पहले व्यक्ति बनें।',
+    'ఏదైనా వస్తువుకు రెండవ జీవితం ఇచ్చే మొదటి వ్యక్తి అవ్వండి.',
+  ],
   'empty_mine': [
     'Listings you post appear here',
     'आपकी लिस्टिंग यहाँ दिखेंगी',
-    'మీరు పెట్టిన లిస్టింగ్‌లు ఇక్కడ కనిపిస్తాయి'
+    'మీరు పెట్టిన లిస్టింగ్‌లు ఇక్కడ కనిపిస్తాయి',
   ],
   'name': ['Your name', 'आपका नाम', 'మీ పేరు'],
+  'name_hint': [
+    'How you appear on listings',
+    'लिस्टिंग में आपका नाम',
+    'లిస్టింగ్‌లలో మీ పేరు',
+  ],
   'language': ['Language', 'भाषा', 'భాష'],
+  'choose_language': ['Choose language', 'भाषा चुनें', 'భాష ఎంచుకోండి'],
   'material': ['Material', 'माल', 'సరుకు'],
   'condition': ['Condition', 'स्थिति', 'స్థితి'],
   'weight': ['Weight (kg)', 'वज़न (किलो)', 'బరువు (కిలో)'],
+  'weight_hint': ['e.g. 12', 'जैसे 12', 'ఉదా. 12'],
   'note': ['Note (optional)', 'नोट (वैकल्पिक)', 'గమనిక (ఐచ్ఛికం)'],
+  'note_hint': [
+    'Condition, pickup spot, timings…',
+    'स्थिति, उठाने की जगह, समय…',
+    'స్థితి, తీసుకునే చోటు, సమయం…',
+  ],
+  'your_name': [
+    'Your name (optional)',
+    'आपका नाम (वैकल्पिक)',
+    'మీ పేరు (ఐచ్ఛికం)',
+  ],
   'send': ['Send', 'भेजें', 'పంపండి'],
   'type_msg': ['Type a message', 'संदेश लिखें', 'సందేశం రాయండి'],
   'no_msgs': ['Say hello 👋', 'नमस्ते कहें 👋', 'హలో చెప్పండి 👋'],
+  'chat_hint': [
+    'Ask about pickup time or condition',
+    'उठाने का समय या स्थिति पूछें',
+    'తీసుకునే సమయం లేదా స్థితి అడగండి',
+  ],
   'posted': ['Listing posted', 'लिस्टिंग डाली गई', 'లిస్టింగ్ పోస్ట్ అయింది'],
-  'nearby': ['Nearby', 'आस-पास', 'సమీపంలో'],
   'pickup': ['Pickup weather', 'उठाने का मौसम', 'తీసుకునే వాతావరణం'],
-  'good_day': ['Good pickup day', 'उठाने के लिए अच्छा दिन', 'తీసుకోవడానికి మంచి రోజు'],
-  'rain_day': ['Rain likely: cover cardboard & e-waste', 'बारिश: गत्ता और ई-कचरा ढकें', 'వర్షం: అట్టలు, ఈ-వ్యర్థాలు కప్పండి'],
-  'drop': ['Recycling points near you', 'आपके पास रीसायकल केंद्र', 'మీ సమీపంలో రీసైక్లింగ్ కేంద్రాలు'],
-  'none_found': ['No points found in 8 km', '8 किमी में कोई केंद्र नहीं', '8 కి.మీ.లో కేంద్రాలు లేవు'],
+  'good_day': [
+    'Good pickup day',
+    'उठाने के लिए अच्छा दिन',
+    'తీసుకోవడానికి మంచి రోజు',
+  ],
+  'rain_day': [
+    'Rain likely: cover cardboard & e-waste',
+    'बारिश: गत्ता और ई-कचरा ढकें',
+    'వర్షం: అట్టలు, ఈ-వ్యర్థాలు కప్పండి',
+  ],
+  'drop': [
+    'Recycling points near you',
+    'आपके पास रीसायकल केंद्र',
+    'మీ సమీపంలో రీసైక్లింగ్ కేంద్రాలు',
+  ],
+  'none_found': [
+    'No points found in 8 km',
+    '8 किमी में कोई केंद्र नहीं',
+    '8 కి.మీ.లో కేంద్రాలు లేవు',
+  ],
   'impact': ['Your impact', 'आपका असर', 'మీ ప్రభావం'],
+  'impact_sub': [
+    'kg diverted from landfill',
+    'किलो कचरे से बचाया गया',
+    'కిలోలు చెత్త నుండి తప్పించబడ్డాయి',
+  ],
   'tagline': [
     'Local circular-economy marketplace',
     'स्थानीय सर्कुलर-इकॉनमी बाज़ार',
-    'స్థానిక సర్క్యులర్ ఎకానమీ మార్కెట్'
+    'స్థానిక సర్క్యులర్ ఎకానమీ మార్కెట్',
+  ],
+  'listings': ['listings', 'लिस्टिंग', 'లిస్టింగ్‌లు'],
+  'kg_available': ['kg available', 'किलो उपलब्ध', 'కిలో అందుబాటులో'],
+  'open_chats': ['open chats', 'सक्रिय चैट', 'క్రియాశీల చాట్‌లు'],
+  'nearby_sub': [
+    'Pickup weather & drop-off points near you',
+    'उठाने का मौसम और आपके पास ड्रॉप-ऑफ केंद्र',
+    'తీసుకునే వాతావరణం, మీ దగర డ్రాప్-ఆఫ్ కేంద్రాలు',
+  ],
+  'about': ['About', 'ऐप के बारे में', 'యాప్ గురించి'],
+  'about_text': [
+    'CircuLoop connects neighbours to reuse, repair and recycle.',
+    'सर्कुलूप पड़ोसियों को दोबारा उपयोग, मरम्मत और रीसायकल से जोड़ता है।',
+    'సర్క్యులూప్ పొరుగువారిని తిరిగి వాడకం, మరమ్మత్తు, రీసైక్లింగ్‌తో కలుపుతుంది.',
   ],
   'pet_plastic': ['PET plastic', 'प्लास्टिक', 'ప్లాస్టిక్'],
   'cardboard': ['Cardboard', 'गत्ता', 'అట్టలు'],
@@ -89,9 +162,36 @@ const _materials = <String, String>{
   'agri_residue': '🌾',
 };
 const _conditions = ['reusable', 'repairable', 'recycle_only'];
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+const _materialTints = <String, Color>{
+  'pet_plastic': Color(0xFFE2F3F1),
+  'cardboard': Color(0xFFF7EBDC),
+  'metal_scrap': Color(0xFFE8ECF1),
+  'ewaste': Color(0xFFECE8F8),
+  'used_cooking_oil': Color(0xFFFBF0D8),
+  'textiles': Color(0xFFE7EEF9),
+  'furniture': Color(0xFFF4E8DF),
+  'agri_residue': Color(0xFFEEF2DF),
+};
+
+(Color, Color) _conditionColors(String condition) {
+  switch (condition) {
+    case 'reusable':
+      return (const Color(0xFFE2F4E9), const Color(0xFF1D7A4F));
+    case 'repairable':
+      return (const Color(0xFFFDF1D7), const Color(0xFF94660F));
+    case 'recycle_only':
+      return (const Color(0xFFE3EDFA), const Color(0xFF2B5C9A));
+    default:
+      return (const Color(0xFFEFEDE4), _ink);
+  }
+}
 
 String _ago(int epochMs) {
-  final d = DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(epochMs));
+  final d = DateTime.now().difference(
+    DateTime.fromMillisecondsSinceEpoch(epochMs),
+  );
   if (d.inMinutes < 1) return 'now';
   if (d.inMinutes < 60) return '${d.inMinutes}m';
   if (d.inHours < 24) return '${d.inHours}h';
@@ -126,8 +226,23 @@ class CircuLoopMarketApp extends StatelessWidget {
     final base = ThemeData(colorScheme: scheme, useMaterial3: true);
     return base.copyWith(
       scaffoldBackgroundColor: _cream,
-      textTheme: GoogleFonts.plusJakartaSansTextTheme(base.textTheme)
-          .apply(bodyColor: _ink, displayColor: _ink),
+      textTheme: GoogleFonts.plusJakartaSansTextTheme(
+        base.textTheme,
+      ).apply(bodyColor: _ink, displayColor: _ink),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: _cream,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: _forest,
+        contentTextStyle: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
     );
   }
 
@@ -174,6 +289,7 @@ class _ShellState extends State<_Shell> {
   String? _error;
   Timer? _timer;
   final _search = TextEditingController();
+  final _nameCtrl = TextEditingController(text: _name);
   String _filter = 'all';
 
   @override
@@ -188,6 +304,7 @@ class _ShellState extends State<_Shell> {
   void dispose() {
     _timer?.cancel();
     _search.dispose();
+    _nameCtrl.dispose();
     super.dispose();
   }
 
@@ -196,7 +313,8 @@ class _ShellState extends State<_Shell> {
     try {
       final items = await widget.repository.listListings();
       if (!mounted) return;
-      final sorted = [...items]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      final sorted = [...items]
+        ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
       setState(() {
         _listings = sorted;
         _loading = false;
@@ -215,11 +333,7 @@ class _ShellState extends State<_Shell> {
   void _snack(String m) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(m),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: _forest,
-      ));
+      ..showSnackBar(SnackBar(content: Text(m)));
   }
 
   Future<void> _post() async {
@@ -227,16 +341,27 @@ class _ShellState extends State<_Shell> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: _cream,
       constraints: const BoxConstraints(maxWidth: 560),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       builder: (_) => _PostSheet(actorName: _name),
     );
     if (draft == null || !mounted) return;
+    if (_name.isEmpty && (draft.actorName ?? '').isNotEmpty) {
+      _name = draft.actorName!.trim();
+      _nameCtrl.text = _name;
+    }
     try {
       final created = await widget.repository.createListing(draft);
       _mine.add(created.listingId);
       if (!mounted) return;
-      setState(() => _listings = [created, ..._listings.where((l) => l.listingId != created.listingId)]);
+      setState(
+        () => _listings = [
+          created,
+          ..._listings.where((l) => l.listingId != created.listingId),
+        ],
+      );
       _snack(tr('posted'));
     } catch (e) {
       if (mounted) _snack(describeAppError(e));
@@ -248,8 +373,10 @@ class _ShellState extends State<_Shell> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: _cream,
       constraints: const BoxConstraints(maxWidth: 560),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       builder: (_) => _ChatSheet(
         listing: l,
         repository: widget.repository,
@@ -260,37 +387,142 @@ class _ShellState extends State<_Shell> {
     ).then((_) => _load(quiet: true));
   }
 
+  void _pickLanguage() {
+    showModalBottomSheet<void>(
+      context: context,
+      constraints: const BoxConstraints(maxWidth: 560),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                tr('choose_language'),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 14),
+              for (var i = 0; i < _langNames.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _LanguageTile(
+                    name: _langNames[i],
+                    selected: _lang.value == i,
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      _lang.value = i;
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   List<ListingView> get _visible {
     final q = _search.text.trim().toLowerCase();
     return _listings.where((l) {
       if (_tab == 1 && !_mine.contains(l.listingId)) return false;
       if (_filter != 'all' && l.material != _filter) return false;
       if (q.isEmpty) return true;
-      final hay = '${tr(l.material)} ${l.material} ${l.note ?? ''} ${l.actorName ?? ''}'.toLowerCase();
+      final hay =
+          '${tr(l.material)} ${l.material} ${l.note ?? ''} ${l.actorName ?? ''}'
+              .toLowerCase();
       return hay.contains(q);
     }).toList();
   }
 
   Widget _feed() {
     final items = _visible;
+    final isMine = _tab == 1;
     return RefreshIndicator(
       onRefresh: _load,
+      color: _forest,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
         children: [
-          Text(tr(_tab == 0 ? 'market' : 'mine'),
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -.6)),
-          Text(tr('tagline'), style: const TextStyle(color: _muted, fontWeight: FontWeight.w600)),
-          if (_tab == 1) _impactCard(),
-          const SizedBox(height: 14),
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: _forest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.recycling_rounded,
+                  color: _lime,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Text(
+                'CircuLoop',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.3,
+                ),
+              ),
+              const Spacer(),
+              _LangPill(code: _langShort[_lang.value], onTap: _pickLanguage),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Text(
+            tr(isMine ? 'mine' : 'market'),
+            style: const TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -.8,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            tr('tagline'),
+            style: const TextStyle(color: _muted, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 16),
+          if (isMine)
+            _ImpactCard(listings: _listings, mine: _mine)
+          else
+            _StatsStrip(listings: _listings),
+          const SizedBox(height: 16),
           TextField(
             controller: _search,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               hintText: tr('search'),
-              prefixIcon: const Icon(Icons.search_rounded),
+              hintStyle: const TextStyle(
+                color: _muted,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+              ),
+              prefixIcon: const Icon(Icons.search_rounded, color: _muted),
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear',
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      onPressed: () {
+                        _search.clear();
+                        setState(() {});
+                      },
+                    ),
               filled: true,
               fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(vertical: 14),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(20),
                 borderSide: const BorderSide(color: _line),
@@ -299,130 +531,277 @@ class _ShellState extends State<_Shell> {
                 borderRadius: BorderRadius.circular(20),
                 borderSide: const BorderSide(color: _line),
               ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(20),
+                borderSide: const BorderSide(color: _forest, width: 1.6),
+              ),
             ),
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(
               children: [
                 for (final m in ['all', ..._materials.keys])
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(m == 'all' ? tr('all') : '${_materials[m]} ${tr(m)}'),
+                    child: _FilterPill(
+                      label: m == 'all'
+                          ? tr('all')
+                          : '${_materials[m]} ${tr(m)}',
                       selected: _filter == m,
-                      onSelected: (_) => setState(() => _filter = m),
-                      selectedColor: _forest,
-                      labelStyle: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: _filter == m ? Colors.white : _ink,
-                      ),
-                      showCheckmark: false,
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: _line),
+                      onTap: () => setState(() => _filter = m),
                     ),
                   ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           if (_loading)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+            const Column(
+              children: [_SkeletonCard(), _SkeletonCard(), _SkeletonCard()],
+            )
           else if (_error != null)
-            Column(children: [
-              const SizedBox(height: 30),
-              Text(_error!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: _load, child: Text(tr('retry'))),
-            ])
+            _ErrorState(message: _error!, onRetry: _load)
           else if (items.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(40),
-              child: Center(
-                child: Text(tr(_tab == 0 ? 'empty' : 'empty_mine'),
-                    style: const TextStyle(color: _muted, fontWeight: FontWeight.w700)),
-              ),
+            _EmptyState(
+              icon: isMine ? Icons.sell_outlined : Icons.storefront_outlined,
+              title: tr(isMine ? 'empty_mine' : 'empty'),
+              subtitle: isMine ? null : tr('empty_sub'),
+              action: isMine
+                  ? null
+                  : FilledButton.icon(
+                      onPressed: _post,
+                      icon: const Icon(Icons.add_rounded, size: 20),
+                      label: Text(
+                        tr('post'),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 14,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    ),
             )
           else
-            for (final l in items) _ListingCard(l, onChat: () => _openChat(l)),
+            LayoutBuilder(
+              builder: (context, c) {
+                final twoUp = c.maxWidth >= 620;
+                final width = twoUp ? (c.maxWidth - 16) / 2 : c.maxWidth;
+                return Wrap(
+                  spacing: 16,
+                  runSpacing: 16,
+                  children: [
+                    for (final l in items)
+                      SizedBox(
+                        width: width,
+                        child: _ListingCard(l, onChat: () => _openChat(l)),
+                      ),
+                  ],
+                );
+              },
+            ),
         ],
       ),
     );
   }
 
-  /// Kg diverted is real (sum of your listings). CO2 is a rough estimate.
-  Widget _impactCard() {
-    final kg = _listings
-        .where((l) => _mine.contains(l.listingId))
-        .fold<int>(0, (a, l) => a + l.weightKg);
-    final co2 = (kg * 1.5).round(); // ≈1.5 kg CO2e per kg recycled; replace with sourced factors
-    return Container(
-      margin: const EdgeInsets.only(top: 14),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: _forest, borderRadius: BorderRadius.circular(24)),
-      child: Row(children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tr('impact'), style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
-            Text('$kg kg', style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
-          ]),
-        ),
-        Text('≈ $co2 kg CO₂e',
-            style: const TextStyle(color: _lime, fontSize: 16, fontWeight: FontWeight.w800)),
-      ]),
-    );
-  }
-
   Widget _profile() {
+    final name = _name.trim();
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
       children: [
-        Text(tr('profile'),
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -.6)),
+        Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: _forest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.recycling_rounded,
+                color: _lime,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Text(
+              'CircuLoop',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.3,
+              ),
+            ),
+            const Spacer(),
+            _LangPill(code: _langShort[_lang.value], onTap: _pickLanguage),
+          ],
+        ),
+        const SizedBox(height: 20),
+        Text(
+          tr('profile'),
+          style: const TextStyle(
+            fontSize: 30,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -.8,
+          ),
+        ),
         const SizedBox(height: 16),
-        TextFormField(
-          initialValue: _name,
-          maxLength: 80,
-          onChanged: (v) => _name = v.trim(),
-          decoration: InputDecoration(
-            labelText: tr('name'),
-            filled: true,
-            fillColor: Colors.white,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: _line),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: _forest,
+                  shape: BoxShape.circle,
+                ),
+                child: name.isEmpty
+                    ? const Icon(Icons.person_rounded, color: _lime, size: 28)
+                    : Text(
+                        name[0].toUpperCase(),
+                        style: const TextStyle(
+                          color: _lime,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name.isEmpty ? tr('profile') : name,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      tr('name_hint'),
+                      style: const TextStyle(color: _muted, fontSize: 12.5),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 14),
-        Text(tr('language'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-        const SizedBox(height: 8),
+        TextFormField(
+          controller: _nameCtrl,
+          maxLength: 80,
+          onChanged: (v) => setState(() => _name = v.trim()),
+          decoration: InputDecoration(
+            labelText: tr('name'),
+            counterText: '',
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18),
+              borderSide: const BorderSide(color: _line),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18),
+              borderSide: const BorderSide(color: _line),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18),
+              borderSide: const BorderSide(color: _forest, width: 1.6),
+            ),
+          ),
+        ),
+        const SizedBox(height: 22),
+        Text(
+          tr('language'),
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+        ),
+        const SizedBox(height: 10),
         for (var i = 0; i < _langNames.length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(22),
+            child: _LanguageTile(
+              name: _langNames[i],
+              selected: _lang.value == i,
               onTap: () => _lang.value = i,
-              child: Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: _lang.value == i ? _forest : Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: _lang.value == i ? _forest : _line),
-                ),
-                child: Row(children: [
-                  Expanded(
-                    child: Text(_langNames[i],
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: _lang.value == i ? Colors.white : _ink,
-                        )),
-                  ),
-                  if (_lang.value == i) const Icon(Icons.check_circle_rounded, color: _lime),
-                ]),
-              ),
             ),
           ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: _line),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: _mintSoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.info_outline_rounded,
+                  color: _forest,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr('about'),
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      tr('about_text'),
+                      style: const TextStyle(
+                        color: _muted,
+                        fontSize: 12.5,
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'CircuLoop · v0.1',
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -432,16 +811,23 @@ class _ShellState extends State<_Shell> {
     final body = _tab == 3
         ? _NearbyTab(api: widget.nearbyApi)
         : _tab == 2
-            ? _profile()
-            : _feed();
+        ? _profile()
+        : _feed();
     final fab = _tab >= 2
         ? null
         : FloatingActionButton.extended(
             onPressed: _post,
             backgroundColor: _lime,
             foregroundColor: _forest,
+            elevation: 3,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
             icon: const Icon(Icons.add_rounded),
-            label: Text(tr('post'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            label: Text(
+              tr('post'),
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
           );
     final dests = [
       (Icons.storefront_rounded, tr('market')),
@@ -449,66 +835,276 @@ class _ShellState extends State<_Shell> {
       (Icons.person_rounded, tr('profile')),
       (Icons.place_rounded, tr('nearby')),
     ];
-    return LayoutBuilder(builder: (context, c) {
-      final wide = c.maxWidth >= 900;
-      if (wide) {
-        return Scaffold(
-          floatingActionButton: fab,
-          body: Row(children: [
-            NavigationRail(
-              extended: true,
-              backgroundColor: _forest,
-              minExtendedWidth: 220,
-              selectedIndex: _tab,
-              onDestinationSelected: (i) => setState(() => _tab = i),
-              leading: const Padding(
-                padding: EdgeInsets.fromLTRB(8, 24, 8, 20),
-                child: Text('♻️ CircuLoop',
-                    style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-              ),
-              selectedIconTheme: const IconThemeData(color: _lime),
-              unselectedIconTheme: const IconThemeData(color: Colors.white60),
-              selectedLabelTextStyle: const TextStyle(color: _lime, fontWeight: FontWeight.w800),
-              unselectedLabelTextStyle: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w700),
-              indicatorColor: Colors.white12,
-              destinations: [
-                for (final d in dests)
-                  NavigationRailDestination(icon: Icon(d.$1), label: Text(d.$2)),
+    return LayoutBuilder(
+      builder: (context, c) {
+        final wide = c.maxWidth >= 900;
+        if (wide) {
+          return Scaffold(
+            floatingActionButton: fab,
+            body: Row(
+              children: [
+                NavigationRail(
+                  extended: true,
+                  backgroundColor: _forest,
+                  minExtendedWidth: 220,
+                  selectedIndex: _tab,
+                  onDestinationSelected: (i) => setState(() => _tab = i),
+                  leading: const Padding(
+                    padding: EdgeInsets.fromLTRB(8, 24, 8, 20),
+                    child: Row(
+                      children: [
+                        Icon(Icons.recycling_rounded, color: _lime),
+                        SizedBox(width: 8),
+                        Text(
+                          'CircuLoop',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  selectedIconTheme: const IconThemeData(color: _lime),
+                  unselectedIconTheme: const IconThemeData(
+                    color: Colors.white60,
+                  ),
+                  selectedLabelTextStyle: const TextStyle(
+                    color: _lime,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  unselectedLabelTextStyle: const TextStyle(
+                    color: Colors.white60,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  indicatorColor: Colors.white12,
+                  destinations: [
+                    for (final d in dests)
+                      NavigationRailDestination(
+                        icon: Icon(d.$1),
+                        label: Text(d.$2),
+                      ),
+                  ],
+                ),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1080),
+                      child: body,
+                    ),
+                  ),
+                ),
               ],
             ),
-            Expanded(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760), child: body),
-              ),
-            ),
-          ]),
-        );
-      }
-      return Scaffold(
-        floatingActionButton: fab,
-        body: SafeArea(bottom: false, child: body),
-        bottomNavigationBar: NavigationBar(
-          backgroundColor: _forest,
-          indicatorColor: Colors.white12,
-          selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
-          labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
+          );
+        }
+        return Scaffold(
+          floatingActionButton: fab,
+          body: SafeArea(bottom: false, child: body),
+          bottomNavigationBar: NavigationBar(
+            backgroundColor: _forest,
+            surfaceTintColor: Colors.transparent,
+            height: 68,
+            indicatorColor: Colors.white12,
+            selectedIndex: _tab,
+            onDestinationSelected: (i) => setState(() => _tab = i),
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (s) => TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: s.contains(WidgetState.selected) ? _lime : Colors.white60,
-              )),
-          destinations: [
-            for (final d in dests)
-              NavigationDestination(
-                icon: Icon(d.$1, color: Colors.white60),
-                selectedIcon: Icon(d.$1, color: _lime),
-                label: d.$2,
+                color: s.contains(WidgetState.selected)
+                    ? _lime
+                    : Colors.white60,
               ),
-          ],
+            ),
+            destinations: [
+              for (final d in dests)
+                NavigationDestination(
+                  icon: Icon(d.$1, color: Colors.white60),
+                  selectedIcon: Icon(d.$1, color: _lime),
+                  label: d.$2,
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+// ───────────────────────────── small pieces ────────────────────────
+
+class _LangPill extends StatelessWidget {
+  const _LangPill({required this.code, required this.onTap});
+  final String code;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: _line),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.language_rounded, size: 17, color: _muted),
+              const SizedBox(width: 5),
+              Text(
+                code,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+          ),
         ),
-      );
-    });
+      ),
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? _forest : Colors.white,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: selected ? _forest : _line),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: selected ? Colors.white : _ink,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatsStrip extends StatelessWidget {
+  const _StatsStrip({required this.listings});
+  final List<ListingView> listings;
+
+  @override
+  Widget build(BuildContext context) {
+    final kg = listings.fold<int>(0, (a, l) => a + l.weightKg);
+    final chats = listings.where((l) => l.messageCount > 0).length;
+    return Row(
+      children: [
+        Expanded(
+          child: _StatTile(
+            icon: Icons.inventory_2_rounded,
+            value: '${listings.length}',
+            label: tr('listings'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _StatTile(
+            icon: Icons.scale_rounded,
+            value: '$kg kg',
+            label: tr('kg_available'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _StatTile(
+            icon: Icons.chat_bubble_rounded,
+            value: '$chats',
+            label: tr('open_chats'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    required this.icon,
+    required this.value,
+    required this.label,
+  });
+  final IconData icon;
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 15, color: _moss),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11,
+              color: _muted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -523,52 +1119,533 @@ class _ListingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final seller = (l.actorName ?? '').trim();
     final note = (l.note ?? '').trim();
+    final (condBg, condFg) = _conditionColors(l.condition);
+    final tint = _materialTints[l.material] ?? _cream;
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _line),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A0C3B2E),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(24),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: onChat,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: tint,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Text(
+                        _materials[l.material] ?? '♻️',
+                        style: const TextStyle(fontSize: 28),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  tr(l.material),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 17,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                _ago(l.createdAt),
+                                style: const TextStyle(
+                                  color: _muted,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              _InfoChip(
+                                icon: Icons.scale_rounded,
+                                label: '${l.weightKg} kg',
+                                bg: _mintSoft,
+                                fg: _forest,
+                              ),
+                              _InfoChip(
+                                label: tr(l.condition),
+                                bg: condBg,
+                                fg: condFg,
+                              ),
+                              if (seller.isNotEmpty)
+                                _InfoChip(
+                                  icon: Icons.person_rounded,
+                                  label: seller,
+                                  bg: const Color(0xFFF3F1E8),
+                                  fg: _muted,
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (note.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    note,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      height: 1.4,
+                      color: _ink,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '#${l.listingId.substring(0, l.listingId.length >= 8 ? 8 : l.listingId.length)}',
+                          style: const TextStyle(
+                            color: _muted,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: .4,
+                          ),
+                        ),
+                      ),
+                    ),
+                    FilledButton.icon(
+                      onPressed: onChat,
+                      icon: const Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 17,
+                      ),
+                      label: Text(
+                        l.messageCount > 0
+                            ? '${tr('chat')} · ${l.messageCount}'
+                            : tr('chat'),
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _mintSoft,
+                        foregroundColor: _forest,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        textStyle: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoChip extends StatelessWidget {
+  const _InfoChip({
+    this.icon,
+    required this.label,
+    required this.bg,
+    required this.fg,
+  });
+  final IconData? icon;
+  final String label;
+  final Color bg;
+  final Color fg;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: fg),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: fg,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SkeletonCard extends StatelessWidget {
+  const _SkeletonCard();
+
+  Widget _bar(double w, double h) => Container(
+    width: w,
+    height: h,
+    decoration: BoxDecoration(
+      color: const Color(0xFFEDEBE0),
+      borderRadius: BorderRadius.circular(999),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: _line),
       ),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          width: 62,
-          height: 62,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: _cream, borderRadius: BorderRadius.circular(18)),
-          child: Text(_materials[l.material] ?? '♻️', style: const TextStyle(fontSize: 32)),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(
-                child: Text(tr(l.material),
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5)),
-              ),
-              Text(_ago(l.createdAt), style: const TextStyle(color: _muted, fontSize: 12)),
-            ]),
-            const SizedBox(height: 2),
-            Text('${l.weightKg} kg · ${tr(l.condition)}${seller.isEmpty ? '' : ' · $seller'}',
-                style: const TextStyle(color: _muted, fontWeight: FontWeight.w600, fontSize: 13)),
-            if (note.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(note, maxLines: 2, overflow: TextOverflow.ellipsis),
-            ],
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: onChat,
-              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-              label: Text(l.messageCount > 0 ? '${tr('chat')} · ${l.messageCount}' : tr('chat')),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: _forest,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEDEBE0),
+              borderRadius: BorderRadius.circular(18),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _bar(120, 15),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    _bar(62, 22),
+                    const SizedBox(width: 6),
+                    _bar(78, 22),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                _bar(double.infinity, 11),
+                const SizedBox(height: 7),
+                _bar(180, 11),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.action,
+  });
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 16),
+      child: Column(
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: const BoxDecoration(
+              color: Color(0xFFECEAE0),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 34, color: _muted),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              subtitle!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: _muted, fontSize: 13, height: 1.35),
+            ),
+          ],
+          if (action != null) ...[const SizedBox(height: 18), action!],
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorState extends StatelessWidget {
+  const _ErrorState({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _line),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: _dangerSoft,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.cloud_off_rounded,
+              color: _danger,
+              size: 26,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: _ink, height: 1.35),
+          ),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: Text(
+              tr('retry'),
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            style: FilledButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
             ),
-          ]),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LanguageTile extends StatelessWidget {
+  const _LanguageTile({
+    required this.name,
+    required this.selected,
+    required this.onTap,
+  });
+  final String name;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? _forest : Colors.white,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: selected ? _forest : _line),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: selected ? Colors.white12 : _mintSoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.translate_rounded,
+                  size: 19,
+                  color: selected ? _lime : _forest,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  name,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: selected ? Colors.white : _ink,
+                  ),
+                ),
+              ),
+              if (selected)
+                const Icon(Icons.check_circle_rounded, color: _lime),
+            ],
+          ),
         ),
-      ]),
+      ),
+    );
+  }
+}
+
+// ───────────────────────────── impact card ─────────────────────────
+
+/// Kg diverted is real (sum of your listings). CO2 is a rough estimate.
+class _ImpactCard extends StatelessWidget {
+  const _ImpactCard({required this.listings, required this.mine});
+  final List<ListingView> listings;
+  final Set<String> mine;
+
+  @override
+  Widget build(BuildContext context) {
+    final kg = listings
+        .where((l) => mine.contains(l.listingId))
+        .fold<int>(0, (a, l) => a + l.weightKg);
+    final co2 = (kg * 1.5)
+        .round(); // ≈1.5 kg CO2e per kg recycled; replace with sourced factors
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: _forest,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x260C3B2E),
+            blurRadius: 20,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: Colors.white12,
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: const Icon(Icons.eco_rounded, color: _lime, size: 24),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr('impact'),
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      '$kg kg',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        '≈ $co2 kg CO₂e',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: _lime,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  tr('impact_sub'),
+                  style: const TextStyle(
+                    color: Colors.white60,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -588,12 +1665,16 @@ class _PostSheetState extends State<_PostSheet> {
   String _condition = _conditions.first;
   final _weight = TextEditingController();
   final _note = TextEditingController();
+  late final TextEditingController _name = TextEditingController(
+    text: widget.actorName,
+  );
   String? _err;
 
   @override
   void dispose() {
     _weight.dispose();
     _note.dispose();
+    _name.dispose();
     super.dispose();
   }
 
@@ -608,95 +1689,230 @@ class _PostSheetState extends State<_PostSheet> {
       setState(() => _err = 'Note must be 500 characters or fewer.');
       return;
     }
-    Navigator.of(context).pop(ListingDraft(
-      listingId: Uuid().v4(),
-      lotId: Uuid().v4(),
-      material: _material,
-      condition: _condition,
-      weightKg: w,
-      note: note.isEmpty ? null : note,
-      actorName: widget.actorName.isEmpty ? null : widget.actorName,
-    ));
+    final name = _name.text.trim();
+    Navigator.of(context).pop(
+      ListingDraft(
+        listingId: Uuid().v4(),
+        lotId: Uuid().v4(),
+        material: _material,
+        condition: _condition,
+        weightKg: w,
+        note: note.isEmpty ? null : note,
+        actorName: name.isEmpty ? null : name,
+      ),
+    );
+  }
+
+  InputDecoration _fieldDecoration({String? hint, String? suffix}) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(
+        color: _muted,
+        fontWeight: FontWeight.w600,
+        fontSize: 14,
+      ),
+      suffixText: suffix,
+      suffixStyle: const TextStyle(color: _muted, fontWeight: FontWeight.w800),
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: _line),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: _line),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: _forest, width: 1.6),
+      ),
+    );
   }
 
   Widget _label(String t) => Padding(
-        padding: const EdgeInsets.only(top: 14, bottom: 8),
-        child: Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-      );
+    padding: const EdgeInsets.only(top: 18, bottom: 8),
+    child: Text(
+      t,
+      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
       child: SingleChildScrollView(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(tr('post'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-          _label(tr('material')),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final m in _materials.keys)
-              ChoiceChip(
-                label: Text('${_materials[m]} ${tr(m)}'),
-                selected: _material == m,
-                showCheckmark: false,
-                selectedColor: _forest,
-                backgroundColor: Colors.white,
-                labelStyle: TextStyle(
-                    fontWeight: FontWeight.w700, color: _material == m ? Colors.white : _ink),
-                onSelected: (_) => setState(() => _material = m),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    tr('post'),
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.4,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close_rounded),
+                  style: IconButton.styleFrom(backgroundColor: Colors.white),
+                ),
+              ],
+            ),
+            _label(tr('material')),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final m in _materials.keys)
+                  _PickPill(
+                    label: '${_materials[m]} ${tr(m)}',
+                    selected: _material == m,
+                    onTap: () => setState(() => _material = m),
+                  ),
+              ],
+            ),
+            _label(tr('condition')),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final c in _conditions)
+                  _PickPill(
+                    label: tr(c),
+                    selected: _condition == c,
+                    onTap: () => setState(() => _condition = c),
+                  ),
+              ],
+            ),
+            _label(tr('weight')),
+            TextField(
+              controller: _weight,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: _fieldDecoration(
+                hint: tr('weight_hint'),
+                suffix: 'kg',
               ),
-          ]),
-          _label(tr('condition')),
-          Wrap(spacing: 8, children: [
-            for (final c in _conditions)
-              ChoiceChip(
-                label: Text(tr(c)),
-                selected: _condition == c,
-                showCheckmark: false,
-                selectedColor: _forest,
-                backgroundColor: Colors.white,
-                labelStyle: TextStyle(
-                    fontWeight: FontWeight.w700, color: _condition == c ? Colors.white : _ink),
-                onSelected: (_) => setState(() => _condition = c),
+            ),
+            _label(tr('note')),
+            TextField(
+              controller: _note,
+              maxLines: 3,
+              maxLength: 500,
+              decoration: _fieldDecoration(hint: tr('note_hint')),
+            ),
+            _label(tr('your_name')),
+            TextField(
+              controller: _name,
+              maxLength: 80,
+              decoration: _fieldDecoration(hint: tr('name_hint')),
+            ),
+            if (_err != null)
+              Container(
+                margin: const EdgeInsets.only(top: 4, bottom: 4),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: _dangerSoft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      color: _danger,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _err!,
+                        style: const TextStyle(
+                          color: _danger,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-          ]),
-          _label(tr('weight')),
-          TextField(
-            controller: _weight,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: FilledButton.icon(
+                onPressed: _submit,
+                icon: const Icon(Icons.add_rounded),
+                label: Text(
+                  tr('post'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: _forest,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PickPill extends StatelessWidget {
+  const _PickPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? _forest : Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: selected ? _forest : _line),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 13.5,
+              color: selected ? Colors.white : _ink,
             ),
           ),
-          _label(tr('note')),
-          TextField(
-            controller: _note,
-            maxLines: 3,
-            maxLength: 500,
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-            ),
-          ),
-          if (_err != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(_err!, style: const TextStyle(color: Color(0xFFD9363E), fontWeight: FontWeight.w700)),
-            ),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _submit,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-              ),
-              child: Text(tr('post')),
-            ),
-          ),
-        ]),
+        ),
       ),
     );
   }
@@ -757,7 +1973,9 @@ class _ChatSheetState extends State<_ChatSheet> {
       });
       if (grew) _toBottom();
     } catch (e) {
-      if (mounted && _messages.isEmpty) setState(() => _error = describeAppError(e));
+      if (mounted && _messages.isEmpty) {
+        setState(() => _error = describeAppError(e));
+      }
     }
   }
 
@@ -808,86 +2026,265 @@ class _ChatSheetState extends State<_ChatSheet> {
   @override
   Widget build(BuildContext context) {
     final l = widget.listing;
+    final seller = (l.actorName ?? '').trim();
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * .7,
-        child: Column(children: [
-          ListTile(
-            leading: Text(_materials[l.material] ?? '♻️', style: const TextStyle(fontSize: 30)),
-            title: Text(tr(l.material), style: const TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: Text('${l.weightKg} kg · ${l.actorName ?? ''}'),
-            trailing: IconButton(
-              icon: const Icon(Icons.close_rounded),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ),
-          const Divider(height: 1, color: _line),
-          Expanded(
-            child: _messages.isEmpty
-                ? Center(child: Text(tr('no_msgs'), style: const TextStyle(color: _muted)))
-                : ListView.builder(
-                    controller: _scroll,
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _messages.length,
-                    itemBuilder: (_, i) {
-                      final m = _messages[i];
-                      final mine = m.senderId == widget.senderId;
-                      return Align(
-                        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-                        child: Container(
-                          constraints: const BoxConstraints(maxWidth: 320),
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: mine ? _forest : Colors.white,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: mine ? _forest : _line),
-                          ),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            if (!mine)
-                              Text(m.senderName,
-                                  style: const TextStyle(
-                                      color: _moss, fontWeight: FontWeight.w800, fontSize: 11.5)),
-                            Text(m.body, style: TextStyle(color: mine ? Colors.white : _ink)),
-                          ]),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-          if (_error != null)
+        height: MediaQuery.sizeOf(context).height * .72,
+        child: Column(
+          children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(_error!, style: const TextStyle(color: Color(0xFFD9363E), fontSize: 12.5)),
+              padding: const EdgeInsets.fromLTRB(16, 0, 12, 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _materialTints[l.material] ?? _cream,
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: Text(
+                      _materials[l.material] ?? '♻️',
+                      style: const TextStyle(fontSize: 24),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tr(l.material),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 17,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${l.weightKg} kg · ${tr(l.condition)}${seller.isEmpty ? '' : ' · $seller'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: _muted,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                    style: IconButton.styleFrom(backgroundColor: Colors.white),
+                  ),
+                ],
+              ),
             ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(children: [
-              Expanded(
-                child: TextField(
-                  controller: _input,
-                  onSubmitted: (_) => _send(),
-                  decoration: InputDecoration(
-                    hintText: tr('type_msg'),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
+            const Divider(height: 1, color: _line),
+            Expanded(
+              child: _messages.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 68,
+                            height: 68,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFECEAE0),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Text(
+                              '👋',
+                              style: TextStyle(fontSize: 30),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            tr('no_msgs'),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            tr('chat_hint'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: _muted,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ListView.builder(
+                      controller: _scroll,
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                      itemCount: _messages.length,
+                      itemBuilder: (_, i) {
+                        final m = _messages[i];
+                        final mine = m.senderId == widget.senderId;
+                        return Align(
+                          alignment: mine
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
+                          child: Container(
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.sizeOf(context).width * .74,
+                            ),
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.fromLTRB(14, 9, 14, 8),
+                            decoration: BoxDecoration(
+                              color: mine ? _forest : Colors.white,
+                              borderRadius: BorderRadius.only(
+                                topLeft: const Radius.circular(18),
+                                topRight: const Radius.circular(18),
+                                bottomLeft: Radius.circular(mine ? 18 : 6),
+                                bottomRight: Radius.circular(mine ? 6 : 18),
+                              ),
+                              border: mine ? null : Border.all(color: _line),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (!mine)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 2),
+                                    child: Text(
+                                      m.senderName,
+                                      style: const TextStyle(
+                                        color: _moss,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
+                                  ),
+                                Text(
+                                  m.body,
+                                  style: TextStyle(
+                                    color: mine ? Colors.white : _ink,
+                                    fontSize: 14,
+                                    height: 1.35,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Align(
+                                  alignment: Alignment.bottomRight,
+                                  child: Text(
+                                    _ago(m.ts),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: mine ? Colors.white60 : _muted,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(
+                    color: _danger,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              FilledButton(
-                onPressed: _sending ? null : _send,
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                ),
-                child: Text(tr('send')),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      minLines: 1,
+                      maxLines: 4,
+                      onSubmitted: (_) => _send(),
+                      decoration: InputDecoration(
+                        hintText: tr('type_msg'),
+                        hintStyle: const TextStyle(
+                          color: _muted,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: const BorderSide(color: _line),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: const BorderSide(color: _line),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: const BorderSide(
+                            color: _forest,
+                            width: 1.6,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Tooltip(
+                    message: tr('send'),
+                    child: SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: FilledButton(
+                        onPressed: _sending ? null : _send,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _forest,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: _muted,
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: _sending
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.send_rounded, size: 20),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ]),
-          ),
-        ]),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -924,93 +2321,211 @@ class _NearbyTabState extends State<_NearbyTab> {
       _pErr = null;
     });
     final c = _city;
-    widget.api.weather(c.lat, c.lon).then((w) {
-      if (mounted && c == _city) setState(() => _weather = w);
-    }).catchError((Object _) {
-      if (mounted) setState(() => _wErr = 'Weather unavailable');
-    });
-    widget.api.recyclers(c.lat, c.lon).then((p) {
-      if (mounted && c == _city) setState(() => _points = p);
-    }).catchError((Object _) {
-      if (mounted) setState(() => _pErr = 'Map data unavailable. Try again.');
-    });
+    widget.api
+        .weather(c.lat, c.lon)
+        .then((w) {
+          if (mounted && c == _city) setState(() => _weather = w);
+        })
+        .catchError((Object _) {
+          if (mounted) setState(() => _wErr = 'Weather unavailable');
+        });
+    widget.api
+        .recyclers(c.lat, c.lon)
+        .then((p) {
+          if (mounted && c == _city) setState(() => _points = p);
+        })
+        .catchError((Object _) {
+          if (mounted) {
+            setState(() => _pErr = 'Map data unavailable. Try again.');
+          }
+        });
   }
 
   @override
   Widget build(BuildContext context) {
     final w = _weather;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
       children: [
-        Text(tr('nearby'),
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -.6)),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 40,
-          child: ListView(scrollDirection: Axis.horizontal, children: [
-            for (final c in kCities)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(c.name),
-                  selected: _city == c,
-                  showCheckmark: false,
-                  selectedColor: _forest,
-                  backgroundColor: Colors.white,
-                  labelStyle: TextStyle(
-                      fontWeight: FontWeight.w800, color: _city == c ? Colors.white : _ink),
-                  onSelected: (_) {
-                    setState(() => _city = c);
-                    _load();
-                  },
-                ),
+        Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: _forest,
+                borderRadius: BorderRadius.circular(12),
               ),
-          ]),
+              child: const Icon(
+                Icons.recycling_rounded,
+                color: _lime,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Text(
+              'CircuLoop',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.3,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        Text(
+          tr('nearby'),
+          style: const TextStyle(
+            fontSize: 30,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -.8,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          tr('nearby_sub'),
+          style: const TextStyle(color: _muted, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 16),
-        Text(tr('pickup'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: Row(
+            children: [
+              for (final c in kCities)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: _FilterPill(
+                    label: c.name,
+                    selected: _city == c,
+                    onTap: () {
+                      setState(() => _city = c);
+                      _load();
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        _SectionTitle(icon: Icons.wb_cloudy_rounded, title: tr('pickup')),
+        const SizedBox(height: 10),
         if (_wErr != null)
           Text(_wErr!, style: const TextStyle(color: _muted))
         else if (w == null)
-          const LinearProgressIndicator()
-        else
-          Row(children: [
-            for (final d in w)
-              Expanded(
-                child: Container(
-                  margin: const EdgeInsets.only(right: 8),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: d.rainPct >= 50 ? const Color(0xFFE3EEFA) : Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: _line),
+          const LinearProgressIndicator(color: _moss, backgroundColor: _line)
+        else ...[
+          Row(
+            children: [
+              for (var i = 0; i < w.length; i++)
+                Expanded(
+                  child: Container(
+                    margin: EdgeInsets.only(right: i == w.length - 1 ? 0 : 8),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(
+                      color: w[i].rainPct >= 50
+                          ? const Color(0xFFE3EEFA)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: _line),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          _weekdays[w[i].date.weekday - 1],
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          w[i].rainPct >= 50 ? '🌧️' : '☀️',
+                          style: const TextStyle(fontSize: 26),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${w[i].rainPct}%',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
+                        Text(
+                          '${w[i].tempMaxC.round()}°',
+                          style: const TextStyle(
+                            color: _muted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Column(children: [
-                    Text(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.date.weekday - 1],
-                        style: const TextStyle(fontWeight: FontWeight.w800)),
-                    Text(d.rainPct >= 50 ? '🌧️' : '☀️', style: const TextStyle(fontSize: 28)),
-                    Text('${d.rainPct}%', style: const TextStyle(fontWeight: FontWeight.w800)),
-                    Text('${d.tempMaxC.round()}°', style: const TextStyle(color: _muted)),
-                  ]),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              color: w.any((d) => d.rainPct >= 50)
+                  ? const Color(0xFFFDF1D7)
+                  : _limeSoft,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  w.any((d) => d.rainPct >= 50)
+                      ? Icons.umbrella_rounded
+                      : Icons.wb_sunny_rounded,
+                  size: 18,
+                  color: _forest,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    w.any((d) => d.rainPct >= 50)
+                        ? tr('rain_day')
+                        : tr('good_day'),
+                    style: const TextStyle(
+                      color: _forest,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 24),
+        _SectionTitle(icon: Icons.recycling_rounded, title: tr('drop')),
+        const SizedBox(height: 10),
+        if (_pErr != null)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_pErr!, style: const TextStyle(color: _muted)),
+              const SizedBox(height: 6),
+              FilledButton.tonalIcon(
+                onPressed: _load,
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: Text(
+                  tr('retry'),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: _mintSoft,
+                  foregroundColor: _forest,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
               ),
-          ]),
-        if (w != null && w.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(w.any((d) => d.rainPct >= 50) ? tr('rain_day') : tr('good_day'),
-              style: const TextStyle(color: _moss, fontWeight: FontWeight.w800)),
-        ],
-        const SizedBox(height: 22),
-        Text(tr('drop'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-        const SizedBox(height: 8),
-        if (_pErr != null)
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_pErr!, style: const TextStyle(color: _muted)),
-            TextButton(onPressed: _load, child: Text(tr('retry'))),
-          ])
+            ],
+          )
         else if (_points == null)
-          const LinearProgressIndicator()
+          const LinearProgressIndicator(color: _moss, backgroundColor: _line)
         else if (_points!.isEmpty)
           Text(tr('none_found'), style: const TextStyle(color: _muted))
         else
@@ -1023,24 +2538,128 @@ class _NearbyTabState extends State<_NearbyTab> {
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: _line),
               ),
-              child: Row(children: [
-                const Text('♻️', style: TextStyle(fontSize: 28)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                    if (p.accepts.isNotEmpty)
-                      Text(p.accepts.take(5).join(' · '),
-                          style: const TextStyle(color: _muted, fontSize: 12.5)),
-                  ]),
-                ),
-                Text('${p.distanceKm.toStringAsFixed(1)} km',
-                    style: const TextStyle(fontWeight: FontWeight.w800, color: _moss)),
-              ]),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _mintSoft,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Text('♻️', style: TextStyle(fontSize: 22)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          p.name,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        if (p.accepts.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 5,
+                            runSpacing: 5,
+                            children: [
+                              for (final a in p.accepts.take(4))
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF3F1E8),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    a,
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: _muted,
+                                    ),
+                                  ),
+                                ),
+                              if (p.accepts.length > 4)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _limeSoft,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    '+${p.accepts.length - 4}',
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: _forest,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _limeSoft,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${p.distanceKm.toStringAsFixed(1)} km',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: _forest,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-        const SizedBox(height: 6),
-        const Text('Data: OpenStreetMap contributors (Overpass) · Open-Meteo',
-            style: TextStyle(color: _muted, fontSize: 11.5)),
+        const SizedBox(height: 12),
+        const Center(
+          child: Text(
+            'Data: OpenStreetMap contributors (Overpass) · Open-Meteo',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: _muted, fontSize: 11),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.icon, required this.title});
+  final IconData icon;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: _moss),
+        const SizedBox(width: 7),
+        Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+        ),
       ],
     );
   }
