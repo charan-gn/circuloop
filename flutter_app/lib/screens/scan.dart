@@ -87,7 +87,7 @@ class _ScanScreenState extends State<ScanScreen> with SingleTickerProviderStateM
                               child: Padding(
                                 padding: const EdgeInsets.all(34),
                                 child: QrImageView(
-                                  data: 'agri://batch/${b.id}',
+                                  data: 'circuloop://lot/${b.id}',
                                   backgroundColor: Colors.transparent,
                                   eyeStyle: QrEyeStyle(
                                     eyeShape: QrEyeShape.square,

@@ -38,7 +38,7 @@ Future<void> showQrSheet(BuildContext context, Batch b) {
               borderRadius: BorderRadius.circular(28),
             ),
             child: QrImageView(
-              data: 'agri://batch/${b.id}',
+              data: 'circuloop://lot/${b.id}',
               size: 210,
               backgroundColor: Colors.transparent,
               eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.circle, color: C.forest),
@@ -49,7 +49,7 @@ Future<void> showQrSheet(BuildContext context, Batch b) {
             ),
           ),
           const SizedBox(height: 14),
-          Text('agri://batch/${b.shortId}', style: mono(12.5)),
+          Text('circuloop://lot/${b.shortId}', style: mono(12.5)),
           const SizedBox(height: 20),
           PrimaryButton('Done', onTap: () => Navigator.of(ctx).pop()),
         ],

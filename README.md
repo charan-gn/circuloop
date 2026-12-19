@@ -1,12 +1,12 @@
-# CircuLoop — one local circular-economy ecosystem
+# CircuLoop — Connecting the Circular Economy Into One Local Ecosystem
 
-CircuLoop connects waste generators, collectors, repairers, recyclers, remanufacturers and municipal facilities on one offline-first ledger. Every reusable material or recoverable waste lot is signed on the phone, hash-chained, and carried over Nearby, SMS or the internet until any online phone syncs it to the ledger. A QR on the lot opens its **material passport** for the next processor.
+Reusable materials and recoverable waste often fail to reach their highest-value use because waste generators, households, commercial establishments, collectors, recyclers, repair services, manufacturers, and existing waste infrastructure operate in disconnected systems. This creates information gaps, inefficient collection, low material recovery, and missed opportunities to reuse or remanufacture materials.
 
-The problem: reusable materials and recoverable waste rarely reach their highest-value use because the actors operate in disconnected systems. CircuLoop closes the gap with discovery and matching, a pickup workflow, highest-value routing, and proof of where each kilogram went.
+CircuLoop connects waste generators, collectors, repairers, recyclers, remanufacturers and municipal facilities on one offline-first ledger. Every reusable material or recoverable waste lot is signed on the phone, hash-chained, and carried over Nearby, SMS or the internet until any online phone syncs it to the ledger. A QR on the lot opens its **material passport** for the next processor. CircuLoop closes the gap with discovery and matching, a pickup workflow, highest-value routing, and proof of where each kilogram went.
 
-One token = **1 kg** of recoverable material. `TRANSFER` carries the buyback price in paise per kg. The architecture is the proven AgriChain v2 mechanics — hash-chained signed ledger, offline SQLite outbox, Nearby + SMS relay, QR provenance, transport box — newly detached as **CircuLoop** with no AgriChain data or compatibility.
+One token = **1 kg** of recoverable material. `TRANSFER` carries the buyback price in paise per kg. The architecture uses a hash-chained signed ledger, offline SQLite outbox, Nearby + SMS relay, QR provenance and a transport box.
 
-This branch (`task-T1-detach-rename`) starts from the v2-era code line that matches these mechanics (tag `v0.3`) and is the CircuLoop starting point. The later v3 ledger-orderer line remains on the original `agri-chain` `main`; it is not part of this product. T1 froze the contract and renamed the product surface; T2–T7 implement the new domain in code.
+Contracts v1 were frozen at T1; T2–T7 implement the new domain in code.
 
 The web UI is a **Flutter** app (`circuloop_web/circuloop_web_flutter`) served by a **Serverpod** server (`circuloop_web/circuloop_web_server`). It shows the community listing board and a separate chat thread for every listing; Serverpod proxies listing/chat calls to the Python ledger so the web UI and the Android mesh share the same SQLite source of truth. Listings and chat messages are pulled and relayed by connected phones.
 
@@ -195,15 +195,15 @@ Append only. `[date time] FROM name → TO name/all: message | open / done`
 
 ## Decisions log
 
-- 2026-12-19 charan: CircuLoop is based on the v2-era hash-chained code line (`v0.3`) because contracts v1 require a SHA-256 chain per lot, `409 prev_mismatch`, offline SQLite outbox, Nearby + SMS relay, `ledger/tokens.py` and the simulated rates feed. The later v3 ledger-orderer line (`main`) is not part of this product and stays on `agri-chain`.
-- 2026-12-19 charan: Product/package rename is `AgriChain`/`com.agrichain` → `CircuLoop`/`com.circuloop`; app name, theme, root project, log tags, discovery service/token, env vars (`CIRCULOOP_*`), default ledger DB (`ledger/circuloop.db`), SharedPreferences (`circuloop_*`), SQLite outbox (`circuloop_sync.db`), QR scheme `circuloop://lot/` and SMS prefix `CL1|` are renamed. Version starts at `0.1` (`versionCode 1`).
+- 2026-12-19 charan: CircuLoop uses the v2-era hash-chained architecture because contracts v1 require a SHA-256 chain per lot, `409 prev_mismatch`, offline SQLite outbox, Nearby + SMS relay, `ledger/tokens.py` and the simulated rates feed.
+- 2026-12-19 charan: Product and package identity is `CircuLoop`/`com.circuloop`; app name, theme, root project, log tags, discovery service/token, env vars (`CIRCULOOP_*`), default ledger DB (`ledger/circuloop.db`), SharedPreferences (`circuloop_*`), SQLite outbox (`circuloop_sync.db`), QR scheme `circuloop://lot/` and SMS prefix `CL1|` are used throughout. Version starts at `0.1` (`versionCode 1`).
 - 2026-12-19 charan: Contracts v1 are frozen in this README. The T1 scaffold keeps the legacy v2 field names (`batchId`, `crop`, `grade`, `farmer`/`buyer`) in existing code so the existing 32 ledger and Android tests pass after the rename; T2–T4 migrate the live wire/data code to the frozen CircuLoop names (`lotId`, `material`, `condition`, `generator`/`collector`/`processor`). Do not add aliases or backward-compatibility branches.
 - 2026-12-19 charan: 1 token = 1 kg of recoverable material. `pricePerKgPaise` on TRANSFER is the buyback price; the rates feed is a separate signed `PRICE` stream on the pseudo-lot `rates` (T6 re-skins `ledger/prices.py`, replacing mandi crops with the eight materials).
 - 2026-12-19 charan: Hierarchy routing is a pure function with the fixed preference `reuse > repair > remanufacture > recycle > dispose`. Condition gates the top routes and each material has a supported-route list; T2 implements the same table in Python and Kotlin.
 - 2026-12-19 charan: SMS carries `REGISTER`, `TRANSFER`, `TAMPER`, `DELIVER`, `LISTING`, `PICKUP_REQUEST`, `PICKUP_ACCEPT` only; GPS never goes over SMS. This keeps the low-connectivity collector flow complete without leaking route traces over GSM text.
 - 2026-12-19 charan: Impact CO2 factors are illustrative static planning values (`factorsVersion: "illustrative-v1"`), documented in the contract; they are not an LCA claim. Formula and rounding are fixed in contracts v1.
 - 2026-12-19 charan: `BARTER` is a material-for-service swap (for example a used appliance for repair credit); `PRICE` uses `lotId="rates"`; `/match` distances are integer metres rounded half up.
-- 2026-12-19 charan: The old AgriChain demo seed is removed (`demo/README.md` points to T7). No agri crop/mandi demo story remains; the legacy prices seed is explicitly scheduled for replacement in T6.
+- 2026-12-19 charan: The legacy demo seed is removed (`demo/README.md` points to T7). No legacy crop/mandi demo story remains; the legacy prices seed is explicitly scheduled for replacement in T6.
 
 ## Blockers
 

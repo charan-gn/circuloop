@@ -1,6 +1,6 @@
 # CircuLoop — Flutter UI
 
-A premium mobile UI for the CircuLoop / AgriChain offline-first supply chain app
+A premium mobile UI for the CircuLoop offline-first circular-economy app
 (batches, QR verification, transport box, market, barter, signed prices, multi-radio relay).
 
 All data is mock (`lib/data.dart`). Nothing here talks to the ledger yet.
@@ -12,7 +12,7 @@ Requires Flutter 3.27+ (Dart 3.5+).
 ```bash
 # inside your repo, e.g. circuloop/flutter_app/
 cp -r <this folder>/lib <this folder>/pubspec.yaml .
-flutter create --org com.agrichain --project-name circuloop_ui .   # generates android/ios
+flutter create --org com.circuloop --project-name circuloop_ui .   # generates android/ios
 flutter pub get
 flutter run
 ```
@@ -38,10 +38,10 @@ Design tokens live in `lib/theme.dart` (forest / lime / cream), shared component
 
 ## Wiring to the real app
 
-- Replace `lib/data.dart` with repositories that read `/v3` feeds and `RelayRuntime`.
+- Replace `lib/data.dart` with repositories that read ledger feeds and `RelayRuntime`.
 - `screens/scan.dart` uses a stand-in camera view. Add `mobile_scanner` and call it from there.
 - The Kotlin app in `android/` stays the source of truth for signing, relay and radios until you bridge them
-  (platform channels or a Dart port of the v3 codec).
+  (platform channels or a Dart port of the CircuLoop codec).
 - Fonts are fetched by `google_fonts` at runtime. For a truly offline-first app, bundle Plus Jakarta Sans
   and JetBrains Mono in `assets/` and register them in `pubspec.yaml`.
 

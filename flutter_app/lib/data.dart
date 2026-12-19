@@ -1,7 +1,7 @@
 import 'theme.dart';
 
-/// Mock data shaped after the CircuLoop / AgriChain v3 ledger concepts.
-/// Swap these for real repositories (RelayRuntime, /v3 feeds) later.
+/// Mock data shaped after the CircuLoop ledger concepts.
+/// Swap these for real repositories (RelayRuntime, ledger feeds) later.
 
 String num0(int n) {
   final s = n.toString();
