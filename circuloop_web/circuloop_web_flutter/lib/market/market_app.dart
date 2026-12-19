@@ -6,7 +6,6 @@ import 'package:circuloop_web_client/circuloop_web_client.dart';
 import 'package:flutter/material.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../listings_repository.dart';
 import 'nearby_api.dart';
@@ -143,6 +142,26 @@ const _s = <String, List<String>>{
   'reusable': ['Reusable', 'दोबारा उपयोग', 'మళ్ళీ వాడదగినది'],
   'repairable': ['Repairable', 'मरम्मत योग्य', 'మరమ్మత్తు చేయదగినది'],
   'recycle_only': ['Recycle only', 'सिर्फ़ रीसायकल', 'రీసైకిల్ మాత్రమే'],
+  'sort': ['Sort', 'क्रम', 'క్రమం'],
+  'newest': ['Newest first', 'नई पहले', 'కొత్తవి ముందు'],
+  'heaviest': ['Heaviest first', 'सबसे भारी पहले', 'అత్యధిక బరువు ముందు'],
+  'most_chats': ['Most chats', 'सबसे ज़्यादा चैट', 'ఎక్కువ చాట్‌లు'],
+  'listing_one': ['listing', 'लिस्टिंग', 'లిస్టింగ్'],
+  'no_matches': ['No matches', 'कोई मेल नहीं', 'సరిపోలికలు లేవు'],
+  'no_matches_sub': [
+    'Try another material or clear the filters.',
+    'दूसरा माल चुनें या फ़िल्टर हटाएँ।',
+    'మరో సరుకు ఎంచుకోండి లేదా ఫిల్టర్లు తొలగించండి.',
+  ],
+  'clear': ['Clear filters', 'फ़िल्टर हटाएँ', 'ఫిల్టర్లు తొలగించండి'],
+  'details': ['Details', 'विवरण', 'వివరాలు'],
+  'seller': ['Seller', 'विक्रेता', 'విక్రేత'],
+  'message': ['Message seller', 'विक्रेता को संदेश', 'విక్రేతకు సందేశం'],
+  'posted_ago': ['Posted', 'पोस्ट किया', 'పోస్ట్ చేయబడింది'],
+  'messages': ['Messages', 'संदेश', 'సందేశాలు'],
+  'no_note': ['No note from the seller.', 'विक्रेता का कोई नोट नहीं।', 'విక్రేత నుండి గమనిక లేదు.'],
+  'saved': ['Saved on this device', 'इस डिवाइस पर सहेजा गया', 'ఈ పరికరంలో సేవ్ చేయబడింది'],
+  'refresh': ['Refresh', 'रीफ़्रेश', 'రిఫ్రెష్'],
 };
 
 String tr(String key) {
@@ -226,9 +245,11 @@ class CircuLoopMarketApp extends StatelessWidget {
     final base = ThemeData(colorScheme: scheme, useMaterial3: true);
     return base.copyWith(
       scaffoldBackgroundColor: _cream,
-      textTheme: GoogleFonts.plusJakartaSansTextTheme(
-        base.textTheme,
-      ).apply(bodyColor: _ink, displayColor: _ink),
+      textTheme: base.textTheme.apply(
+        fontFamily: 'PlusJakartaSans',
+        bodyColor: _ink,
+        displayColor: _ink,
+      ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: _cream,
         surfaceTintColor: Colors.transparent,

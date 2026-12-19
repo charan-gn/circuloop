@@ -35,6 +35,7 @@ dependencies:
   serverpod_flutter: 4.2.0
   uuid: ^4.7.0
   http: ^1.2.2
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   # Used for agents to drive the app through the Dart MCP
@@ -69,6 +70,23 @@ flutter:
   # https://flutter.dev/assets-and-images/#from-packages
   assets:
     - assets/config.json
+    - assets/fonts/OFL.txt
+
+  # Plus Jakarta Sans is bundled so the marketplace keeps its typeface on
+  # phones without internet (the app is often used over a local hotspot).
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800
 
   # To add custom fonts to your application, add a fonts section here,
   # in this "flutter" section. Each entry in this list should have a
