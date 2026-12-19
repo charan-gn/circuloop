@@ -1,0 +1,8 @@
+class: LotLineageView
+fields:
+  lotId: String
+  rootLotId: String
+  ancestors: List<String>
+  descendants: List<String>
+  lots: List<LotView>
+  events: List<LotEventView>

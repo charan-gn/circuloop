@@ -25,6 +25,10 @@ abstract class LedgerSubmitResult
     required this.entityId,
     required this.receipt,
     required this.notices,
+    required this.seq,
+    required this.status,
+    required this.receiptSignature,
+    required this.signerPublicKey,
   });
 
   factory LedgerSubmitResult({
@@ -37,6 +41,10 @@ abstract class LedgerSubmitResult
     required String entityId,
     required String receipt,
     required List<String> notices,
+    required int seq,
+    required String status,
+    required String receiptSignature,
+    required String signerPublicKey,
   }) = _LedgerSubmitResultImpl;
 
   factory LedgerSubmitResult.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -54,6 +62,10 @@ abstract class LedgerSubmitResult
       notices: _im76q030.Protocol().deserialize<List<String>>(
         jsonSerialization['notices'],
       ),
+      seq: jsonSerialization['seq'] as int,
+      status: jsonSerialization['status'] as String,
+      receiptSignature: jsonSerialization['receiptSignature'] as String,
+      signerPublicKey: jsonSerialization['signerPublicKey'] as String,
     );
   }
 
@@ -75,6 +87,14 @@ abstract class LedgerSubmitResult
 
   List<String> notices;
 
+  int seq;
+
+  String status;
+
+  String receiptSignature;
+
+  String signerPublicKey;
+
   /// Returns a shallow copy of this [LedgerSubmitResult]
   /// with some or all fields replaced by the given arguments.
   @_isc.useResult
@@ -88,6 +108,10 @@ abstract class LedgerSubmitResult
     String? entityId,
     String? receipt,
     List<String>? notices,
+    int? seq,
+    String? status,
+    String? receiptSignature,
+    String? signerPublicKey,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -102,6 +126,10 @@ abstract class LedgerSubmitResult
       'entityId': entityId,
       'receipt': receipt,
       'notices': notices.toJson(),
+      'seq': seq,
+      'status': status,
+      'receiptSignature': receiptSignature,
+      'signerPublicKey': signerPublicKey,
     };
   }
 
@@ -118,6 +146,10 @@ abstract class LedgerSubmitResult
       'entityId': entityId,
       'receipt': receipt,
       'notices': notices.toJson(),
+      'seq': seq,
+      'status': status,
+      'receiptSignature': receiptSignature,
+      'signerPublicKey': signerPublicKey,
     };
   }
 
@@ -138,6 +170,10 @@ class _LedgerSubmitResultImpl extends LedgerSubmitResult {
     required String entityId,
     required String receipt,
     required List<String> notices,
+    required int seq,
+    required String status,
+    required String receiptSignature,
+    required String signerPublicKey,
   }) : super._(
          accepted: accepted,
          duplicate: duplicate,
@@ -148,6 +184,10 @@ class _LedgerSubmitResultImpl extends LedgerSubmitResult {
          entityId: entityId,
          receipt: receipt,
          notices: notices,
+         seq: seq,
+         status: status,
+         receiptSignature: receiptSignature,
+         signerPublicKey: signerPublicKey,
        );
 
   /// Returns a shallow copy of this [LedgerSubmitResult]
@@ -164,6 +204,10 @@ class _LedgerSubmitResultImpl extends LedgerSubmitResult {
     String? entityId,
     String? receipt,
     List<String>? notices,
+    int? seq,
+    String? status,
+    String? receiptSignature,
+    String? signerPublicKey,
   }) {
     return LedgerSubmitResult(
       accepted: accepted ?? this.accepted,
@@ -175,6 +219,10 @@ class _LedgerSubmitResultImpl extends LedgerSubmitResult {
       entityId: entityId ?? this.entityId,
       receipt: receipt ?? this.receipt,
       notices: notices ?? this.notices.map((e0) => e0).toList(),
+      seq: seq ?? this.seq,
+      status: status ?? this.status,
+      receiptSignature: receiptSignature ?? this.receiptSignature,
+      signerPublicKey: signerPublicKey ?? this.signerPublicKey,
     );
   }
 }

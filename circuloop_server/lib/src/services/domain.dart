@@ -147,6 +147,34 @@ class RejectCode {
   static const notArbiter = 'not_arbiter';
   static const arbiterNotConfigured = 'arbiter_not_configured';
   static const badAwardSplit = 'bad_award_split';
+  static const rateLimited = 'rate_limited';
+  static const batchTooLarge = 'batch_too_large';
+  static const dependencyTimeout = 'dependency_timeout';
+  static const pending = 'pending';
+}
+
+class PendingStatus {
+  static const pending = 'PENDING';
+  static const resolved = 'RESOLVED';
+  static const failed = 'FAILED';
+}
+
+class LedgerEntryStatus {
+  static const accepted = 'ACCEPTED';
+  static const pending = 'PENDING';
+  static const rejected = 'REJECTED';
+}
+
+/// Thrown by a lot handler when a message references a dependency that has not
+/// arrived yet. The surrounding transaction is rolled back and the message is
+/// queued in `pending_message` for retry instead of being rejected.
+class LedgerPending implements Exception {
+  LedgerPending(this.missingDependency);
+
+  final String missingDependency;
+
+  @override
+  String toString() => 'LedgerPending($missingDependency)';
 }
 
 class LedgerReject implements Exception {
@@ -162,6 +190,9 @@ class LedgerReject implements Exception {
 /// The channel used to push dispute snapshots and changes to watchers.
 const String disputeWatchChannel = 'circuloop.disputes';
 
+/// The channel used to push signed notices to a specific actor.
+String noticeWatchChannel(String actorId) => 'circuloop.notices.$actorId';
+
 /// Execution context shared by signed-message handlers. All database work must
 /// use [tx] so a rejection rolls back every side effect.
 class LedgerContext {
@@ -170,12 +201,14 @@ class LedgerContext {
     required this.tx,
     required this.signed,
     required this.now,
+    required this.seq,
   });
 
   final Session session;
   final Transaction tx;
   final SignedMessage signed;
   final int now;
+  final int seq;
 
   String get actorId => signed.actorId;
   String get msgId => signed.msgId;

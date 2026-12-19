@@ -1,0 +1,13 @@
+class: LotEventView
+fields:
+  eventId: String
+  seq: int
+  msgId: String
+  lotId: String
+  relatedLotId: String?
+  type: String
+  eventType: String
+  actorId: String
+  grams: int
+  payload: String
+  createdAt: int

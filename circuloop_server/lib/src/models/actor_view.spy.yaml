@@ -3,4 +3,6 @@ fields:
   actorId: String
   publicKeyHex: String
   displayName: String
+  role: String
+  status: String
   createdAt: int

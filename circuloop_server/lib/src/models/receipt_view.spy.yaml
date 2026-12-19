@@ -1,0 +1,14 @@
+class: ReceiptView
+fields:
+  msgId: String
+  seq: int
+  status: String
+  messageType: String
+  actorId: String
+  entityId: String
+  receipt: String
+  notices: List<String>
+  payload: String
+  signature: String
+  signerPublicKey: String
+  createdAt: int

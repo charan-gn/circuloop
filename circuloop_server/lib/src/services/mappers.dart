@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:circuloop_codec/circuloop_codec.dart' show MaterialCode;
 
 import '../generated/protocol.dart';
@@ -201,12 +203,120 @@ DisputeView disputeViewFromRow(Map<String, dynamic> row) {
 }
 
 ActorView actorViewFromRow(Map<String, dynamic> row) {
+  final role = asString(row['role']);
+  final status = asString(row['status']);
   return ActorView(
     actorId: asString(row['actor_id']),
     publicKeyHex: asString(row['public_key']),
     displayName: asString(row['display_name']),
+    role: role.isEmpty ? 'household' : role,
+    status: status.isEmpty ? 'ACTIVE' : status,
     createdAt: asInt(row['created_at']),
   );
+}
+
+ReceiptView receiptViewFromRow(Map<String, dynamic> row) {
+  return ReceiptView(
+    msgId: asString(row['msg_id']),
+    seq: asInt(row['seq']),
+    status: asString(row['status']),
+    messageType: asString(row['message_type']),
+    actorId: asString(row['actor_id']),
+    entityId: asString(row['entity_id']),
+    receipt: asString(row['receipt']),
+    notices: decodeNoticesJson(row['notices_json']),
+    payload: asString(row['payload']),
+    signature: asString(row['signature']),
+    signerPublicKey: asString(row['signer_public_key']),
+    createdAt: asInt(row['created_at']),
+  );
+}
+
+NoticeView noticeViewFromRow(Map<String, dynamic> row) {
+  return NoticeView(
+    noticeId: asString(row['notice_id']),
+    seq: asInt(row['seq']),
+    msgId: asString(row['msg_id']),
+    actorId: asString(row['actor_id']),
+    type: asString(row['type']),
+    messageType: asString(row['message_type']),
+    entityId: asString(row['entity_id']),
+    sourceActorId: asString(row['source_actor_id']),
+    payload: asString(row['payload']),
+    signature: asString(row['signature']),
+    signerPublicKey: asString(row['signer_public_key']),
+    createdAt: asInt(row['created_at']),
+  );
+}
+
+LedgerEntryView ledgerEntryViewFromRow(Map<String, dynamic> row) {
+  final bytes = row['bytes'];
+  List<int> byteList;
+  if (bytes is List<int>) {
+    byteList = bytes;
+  } else if (bytes is List) {
+    byteList = [for (final value in bytes) asInt(value)];
+  } else {
+    byteList = const <int>[];
+  }
+  final type = asString(row['type']);
+  final messageType = asString(row['message_type']);
+  return LedgerEntryView(
+    seq: asInt(row['seq']),
+    msgId: asString(row['msg_id']),
+    type: type.isEmpty ? messageType : type,
+    messageType: messageType.isEmpty ? type : messageType,
+    actorId: asString(row['actor_id']),
+    bytes: byteList,
+    bytesHex: bytesToHex(byteList),
+    receivedAt: asInt(row['received_at']),
+    status: asString(row['status']),
+    entityId: asString(row['entity_id']),
+    receipt: asString(row['receipt']),
+  );
+}
+
+CheckpointView checkpointViewFromRow(Map<String, dynamic> row) {
+  return CheckpointView(
+    seq: asInt(row['seq']),
+    prevHash: asString(row['prev_hash']),
+    headHash: asString(row['head_hash']),
+    msgId: asString(row['msg_id']),
+    payload: asString(row['payload']),
+    signature: asString(row['signature']),
+    signerPublicKey: asString(row['signer_public_key']),
+    createdAt: asInt(row['created_at']),
+  );
+}
+
+LotEventView lotEventViewFromRow(Map<String, dynamic> row) {
+  final eventType = asString(row['event_type']);
+  return LotEventView(
+    eventId: asString(row['event_id']),
+    seq: asInt(row['seq']),
+    msgId: asString(row['msg_id']),
+    lotId: asString(row['lot_id']),
+    relatedLotId: asStringOrNull(row['related_lot_id']),
+    type: eventType,
+    eventType: eventType,
+    actorId: asString(row['actor_id']),
+    grams: asInt(row['grams']),
+    payload: asString(row['payload']),
+    createdAt: asInt(row['created_at']),
+  );
+}
+
+List<String> decodeNoticesJson(dynamic value) {
+  if (value == null) return const [];
+  try {
+    final decoded = value is String ? jsonDecode(value) : value;
+    if (decoded is List) {
+      return [for (final item in decoded) item.toString()];
+    }
+  } catch (_) {
+    // Fall through to empty notices.
+  }
+  return const [];
 }
 
 String materialNameOrUnknown(int code) {

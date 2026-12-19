@@ -15,8 +15,11 @@ import 'dart:async' as _ida;
 import 'package:clock/clock.dart' as _io0w16m8;
 import 'package:serverpod/serverpod.dart' as _is;
 import '../future_calls/order_expiry_future_call.dart' as _ia0du39d;
+import '../future_calls/pending_message_retry_future_call.dart' as _iy0ltgjm;
 import 'future_calls_generated_models/order_expiry_future_call_expire_order_model.dart'
     as _ipypa9i3;
+import 'future_calls_generated_models/pending_message_retry_future_call_retry_pending_model.dart'
+    as _ibvrovrq;
 
 /// Invokes a future call.
 typedef _InvokeFutureCall =
@@ -65,6 +68,10 @@ class FutureCalls extends _is.FutureCallDispatch<_FutureCallRef> {
   ) {
     var registeredFutureCalls = <String, _is.InvokableFutureCall>{
       'OrderExpiryExpireOrderFutureCall': OrderExpiryExpireOrderFutureCall(),
+      'PendingMessageRetryRetryPendingFutureCall':
+          PendingMessageRetryRetryPendingFutureCall(),
+      'PendingMessageRetryRetryAllFutureCall':
+          PendingMessageRetryRetryAllFutureCall(),
     };
     _futureCallManager = futureCallManager;
     _serverId = serverId;
@@ -190,6 +197,10 @@ class _FutureCallRefBase {
   final _InvokeFutureCall _invokeFutureCall;
 
   late final orderExpiry = _OrderExpiryFutureCallDispatcher(_invokeFutureCall);
+
+  late final pendingMessageRetry = _PendingMessageRetryFutureCallDispatcher(
+    _invokeFutureCall,
+  );
 }
 
 class _FutureCallRef extends _FutureCallRefBase {
@@ -224,6 +235,29 @@ class _OrderExpiryFutureCallDispatcher {
   }
 }
 
+class _PendingMessageRetryFutureCallDispatcher {
+  _PendingMessageRetryFutureCallDispatcher(this._invokeFutureCall);
+
+  final _InvokeFutureCall _invokeFutureCall;
+
+  Future<void> retryPending(String msgId) {
+    var object = _ibvrovrq.PendingMessageRetryFutureCallRetryPendingModel(
+      msgId: msgId,
+    );
+    return _invokeFutureCall(
+      'PendingMessageRetryRetryPendingFutureCall',
+      object,
+    );
+  }
+
+  Future<void> retryAll() {
+    return _invokeFutureCall(
+      'PendingMessageRetryRetryAllFutureCall',
+      null,
+    );
+  }
+}
+
 class OrderExpiryExpireOrderFutureCall
     extends _is.FutureCall<_ipypa9i3.OrderExpiryFutureCallExpireOrderModel>
     implements
@@ -248,6 +282,56 @@ class OrderExpiryExpireOrderFutureCall
     _is.Session session,
     _is.FutureCallRetryContext context,
   ) => _ia0du39d.OrderExpiryFutureCall().shouldRetry(
+    session,
+    context,
+  );
+}
+
+class PendingMessageRetryRetryPendingFutureCall
+    extends
+        _is.FutureCall<_ibvrovrq.PendingMessageRetryFutureCallRetryPendingModel>
+    implements
+        _is.InvokableFutureCall<
+          _ibvrovrq.PendingMessageRetryFutureCallRetryPendingModel
+        > {
+  @override
+  _ida.Future<void> invoke(
+    _is.Session session,
+    _ibvrovrq.PendingMessageRetryFutureCallRetryPendingModel? object,
+  ) async {
+    if (object != null) {
+      await _iy0ltgjm.PendingMessageRetryFutureCall().retryPending(
+        session,
+        object.msgId,
+      );
+    }
+  }
+
+  @override
+  _ida.FutureOr<bool> shouldRetry(
+    _is.Session session,
+    _is.FutureCallRetryContext context,
+  ) => _iy0ltgjm.PendingMessageRetryFutureCall().shouldRetry(
+    session,
+    context,
+  );
+}
+
+class PendingMessageRetryRetryAllFutureCall extends _is.FutureCall
+    implements _is.InvokableFutureCall {
+  @override
+  _ida.Future<void> invoke(
+    _is.Session session,
+    _is.SerializableModel? object,
+  ) async {
+    await _iy0ltgjm.PendingMessageRetryFutureCall().retryAll(session);
+  }
+
+  @override
+  _ida.FutureOr<bool> shouldRetry(
+    _is.Session session,
+    _is.FutureCallRetryContext context,
+  ) => _iy0ltgjm.PendingMessageRetryFutureCall().shouldRetry(
     session,
     context,
   );

@@ -1,7 +1,9 @@
 actor:
   - registerActor:
+  - register:
   - getActor:
   - listActors:
+  - watchNotices:
 credit:
   - balance:
   - history:
@@ -12,6 +14,14 @@ dispute:
   - watch:
 ledger:
   - submit:
+  - submitBatch:
+  - getReceipt:
+  - syncSince:
+  - latestCheckpoint:
+lot:
+  - getLot:
+  - lineage:
+  - lotsHeldBy:
 market:
   - listings:
   - listing:

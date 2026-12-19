@@ -18,6 +18,8 @@ abstract class ActorView
     required this.actorId,
     required this.publicKeyHex,
     required this.displayName,
+    required this.role,
+    required this.status,
     required this.createdAt,
   });
 
@@ -25,6 +27,8 @@ abstract class ActorView
     required String actorId,
     required String publicKeyHex,
     required String displayName,
+    required String role,
+    required String status,
     required int createdAt,
   }) = _ActorViewImpl;
 
@@ -33,6 +37,8 @@ abstract class ActorView
       actorId: jsonSerialization['actorId'] as String,
       publicKeyHex: jsonSerialization['publicKeyHex'] as String,
       displayName: jsonSerialization['displayName'] as String,
+      role: jsonSerialization['role'] as String,
+      status: jsonSerialization['status'] as String,
       createdAt: jsonSerialization['createdAt'] as int,
     );
   }
@@ -43,6 +49,10 @@ abstract class ActorView
 
   String displayName;
 
+  String role;
+
+  String status;
+
   int createdAt;
 
   /// Returns a shallow copy of this [ActorView]
@@ -52,6 +62,8 @@ abstract class ActorView
     String? actorId,
     String? publicKeyHex,
     String? displayName,
+    String? role,
+    String? status,
     int? createdAt,
   });
   @override
@@ -61,6 +73,8 @@ abstract class ActorView
       'actorId': actorId,
       'publicKeyHex': publicKeyHex,
       'displayName': displayName,
+      'role': role,
+      'status': status,
       'createdAt': createdAt,
     };
   }
@@ -72,6 +86,8 @@ abstract class ActorView
       'actorId': actorId,
       'publicKeyHex': publicKeyHex,
       'displayName': displayName,
+      'role': role,
+      'status': status,
       'createdAt': createdAt,
     };
   }
@@ -87,11 +103,15 @@ class _ActorViewImpl extends ActorView {
     required String actorId,
     required String publicKeyHex,
     required String displayName,
+    required String role,
+    required String status,
     required int createdAt,
   }) : super._(
          actorId: actorId,
          publicKeyHex: publicKeyHex,
          displayName: displayName,
+         role: role,
+         status: status,
          createdAt: createdAt,
        );
 
@@ -103,12 +123,16 @@ class _ActorViewImpl extends ActorView {
     String? actorId,
     String? publicKeyHex,
     String? displayName,
+    String? role,
+    String? status,
     int? createdAt,
   }) {
     return ActorView(
       actorId: actorId ?? this.actorId,
       publicKeyHex: publicKeyHex ?? this.publicKeyHex,
       displayName: displayName ?? this.displayName,
+      role: role ?? this.role,
+      status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
     );
   }

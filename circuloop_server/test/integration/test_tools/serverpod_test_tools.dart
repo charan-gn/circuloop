@@ -15,6 +15,8 @@ import 'dart:async' as _ida;
 import 'dart:io' as _idi;
 import 'dart:typed_data' as _idt;
 import 'package:circuloop_server/src/generated/actor_view.dart' as _iou321kx;
+import 'package:circuloop_server/src/generated/checkpoint_view.dart'
+    as _imbk6hqp;
 import 'package:circuloop_server/src/generated/credit_balance_view.dart'
     as _ivws7yb7;
 import 'package:circuloop_server/src/generated/credit_event_view.dart'
@@ -23,13 +25,23 @@ import 'package:circuloop_server/src/generated/dispute_view.dart' as _ivcea405;
 import 'package:circuloop_server/src/generated/future_calls.dart' as _iwob4wdn;
 import 'package:circuloop_server/src/generated/future_calls_generated_models/order_expiry_future_call_expire_order_model.dart'
     as _ikyqv4cp;
+import 'package:circuloop_server/src/generated/future_calls_generated_models/pending_message_retry_future_call_retry_pending_model.dart'
+    as _iyycb0zy;
+import 'package:circuloop_server/src/generated/ledger_batch_result.dart'
+    as _i9oacgz4;
 import 'package:circuloop_server/src/generated/ledger_submit_result.dart'
     as _i2puxsrv;
+import 'package:circuloop_server/src/generated/ledger_sync_view.dart'
+    as _iwbyuh8h;
 import 'package:circuloop_server/src/generated/listing_view.dart' as _i5ylj6db;
+import 'package:circuloop_server/src/generated/lot_lineage_view.dart'
+    as _iqy03v7j;
 import 'package:circuloop_server/src/generated/lot_view.dart' as _i1ihkl65;
+import 'package:circuloop_server/src/generated/notice_view.dart' as _ifelx87g;
 import 'package:circuloop_server/src/generated/order_view.dart' as _iqv854zm;
 import 'package:circuloop_server/src/generated/price_table_view.dart'
     as _ispd16ws;
+import 'package:circuloop_server/src/generated/receipt_view.dart' as _ig0ym67n;
 import 'package:circuloop_server/src/generated/reputation_view.dart'
     as _if2mk4ls;
 import 'package:circuloop_server/src/generated/settlement_view.dart'
@@ -180,6 +192,8 @@ class TestEndpoints {
 
   late final _LedgerEndpoint ledger;
 
+  late final _LotEndpoint lot;
+
   late final _MarketEndpoint market;
 
   late final _ReputationEndpoint reputation;
@@ -208,6 +222,10 @@ class _InternalTestEndpoints extends TestEndpoints
       endpoints,
       serializationManager,
     );
+    lot = _LotEndpoint(
+      endpoints,
+      serializationManager,
+    );
     market = _MarketEndpoint(
       endpoints,
       serializationManager,
@@ -221,6 +239,8 @@ class _InternalTestEndpoints extends TestEndpoints
 
 class _FutureCalls {
   late final orderExpiry = _OrderExpiryFutureCall();
+
+  late final pendingMessageRetry = _PendingMessageRetryFutureCall();
 }
 
 class _ActorEndpoint {
@@ -237,6 +257,8 @@ class _ActorEndpoint {
     _ist.TestSessionBuilder sessionBuilder, {
     required String publicKeyHex,
     String? displayName,
+    String? role,
+    String? status,
   }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -251,6 +273,45 @@ class _ActorEndpoint {
           methodName: 'registerActor',
           parameters: _ist.testObjectToJson({
             'publicKeyHex': publicKeyHex,
+            'displayName': displayName,
+            'role': role,
+            'status': status,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iou321kx.ActorView>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iou321kx.ActorView> register(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required String publicKeyHex,
+    String? role,
+    String? displayName,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'actor',
+            method: 'register',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'actor',
+          methodName: 'register',
+          parameters: _ist.testObjectToJson({
+            'publicKeyHex': publicKeyHex,
+            'role': role,
             'displayName': displayName,
           }),
           serializationManager: _serializationManager,
@@ -328,6 +389,39 @@ class _ActorEndpoint {
         await _localUniqueSession.close();
       }
     });
+  }
+
+  _ida.Stream<_ifelx87g.NoticeView> watchNotices(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required String actorId,
+  }) {
+    var _localTestStreamManager =
+        _ist.TestStreamManager<_ifelx87g.NoticeView>();
+    _ist.callStreamFunctionAndHandleExceptions(
+      () async {
+        var _localUniqueSession =
+            (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+              endpoint: 'actor',
+              method: 'watchNotices',
+            );
+        var _localCallContext = await _endpointDispatch
+            .getMethodStreamCallContext(
+              createSessionCallback: (_) => _localUniqueSession,
+              endpointPath: 'actor',
+              methodName: 'watchNotices',
+              arguments: {'actorId': actorId},
+              requestedInputStreams: [],
+              serializationManager: _serializationManager,
+            );
+        await _localTestStreamManager.callStreamMethod(
+          _localCallContext,
+          _localUniqueSession,
+          {},
+        );
+      },
+      _localTestStreamManager.outputStreamController,
+    );
+    return _localTestStreamManager.outputStreamController.stream;
   }
 }
 
@@ -594,6 +688,241 @@ class _LedgerEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_i2puxsrv.LedgerSubmitResult>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_i9oacgz4.LedgerBatchResult> submitBatch(
+    _ist.TestSessionBuilder sessionBuilder,
+    List<_idt.ByteData> signedMessages,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'ledger',
+            method: 'submitBatch',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'ledger',
+          methodName: 'submitBatch',
+          parameters: _ist.testObjectToJson({'signedMessages': signedMessages}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i9oacgz4.LedgerBatchResult>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_ig0ym67n.ReceiptView?> getReceipt(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required String msgId,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'ledger',
+            method: 'getReceipt',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'ledger',
+          methodName: 'getReceipt',
+          parameters: _ist.testObjectToJson({'msgId': msgId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_ig0ym67n.ReceiptView?>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iwbyuh8h.LedgerSyncView> syncSince(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required int seq,
+    int? limit,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'ledger',
+            method: 'syncSince',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'ledger',
+          methodName: 'syncSince',
+          parameters: _ist.testObjectToJson({
+            'seq': seq,
+            'limit': limit,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iwbyuh8h.LedgerSyncView>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_imbk6hqp.CheckpointView?> latestCheckpoint(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'ledger',
+            method: 'latestCheckpoint',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'ledger',
+          methodName: 'latestCheckpoint',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_imbk6hqp.CheckpointView?>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+}
+
+class _LotEndpoint {
+  _LotEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<_i1ihkl65.LotView?> getLot(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required String lotId,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'lot',
+            method: 'getLot',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'lot',
+          methodName: 'getLot',
+          parameters: _ist.testObjectToJson({'lotId': lotId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i1ihkl65.LotView?>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iqy03v7j.LotLineageView?> lineage(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required String lotId,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'lot',
+            method: 'lineage',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'lot',
+          methodName: 'lineage',
+          parameters: _ist.testObjectToJson({'lotId': lotId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iqy03v7j.LotLineageView?>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_i1ihkl65.LotView>> lotsHeldBy(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required String actorId,
+    int? limit,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'lot',
+            method: 'lotsHeldBy',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'lot',
+          methodName: 'lotsHeldBy',
+          parameters: _ist.testObjectToJson({
+            'actorId': actorId,
+            'limit': limit,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_i1ihkl65.LotView>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1078,6 +1407,40 @@ class _OrderExpiryFutureCall {
       await _iwob4wdn.OrderExpiryExpireOrderFutureCall().invoke(
         _localUniqueSession,
         object,
+      );
+    } finally {
+      await _localUniqueSession.close();
+    }
+  }
+}
+
+class _PendingMessageRetryFutureCall {
+  Future<void> retryPending(
+    _ist.TestSessionBuilder sessionBuilder,
+    String msgId,
+  ) async {
+    var object = _iyycb0zy.PendingMessageRetryFutureCallRetryPendingModel(
+      msgId: msgId,
+    );
+    var _localUniqueSession =
+        (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild();
+    try {
+      await _iwob4wdn.PendingMessageRetryRetryPendingFutureCall().invoke(
+        _localUniqueSession,
+        object,
+      );
+    } finally {
+      await _localUniqueSession.close();
+    }
+  }
+
+  Future<void> retryAll(_ist.TestSessionBuilder sessionBuilder) async {
+    var _localUniqueSession =
+        (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild();
+    try {
+      await _iwob4wdn.PendingMessageRetryRetryAllFutureCall().invoke(
+        _localUniqueSession,
+        null,
       );
     } finally {
       await _localUniqueSession.close();

@@ -17,6 +17,7 @@ import '../endpoints/actor_endpoint.dart' as _i4jybr9d;
 import '../endpoints/credit_endpoint.dart' as _ifrw2vip;
 import '../endpoints/dispute_endpoint.dart' as _i7fdsxrw;
 import '../endpoints/ledger_endpoint.dart' as _icwojbcf;
+import '../endpoints/lot_endpoint.dart' as _i6hhfich;
 import '../endpoints/market_endpoint.dart' as _iclbg7o9;
 import '../endpoints/reputation_endpoint.dart' as _iimcg8qa;
 export 'future_calls.dart' show ServerpodFutureCallsGetter;
@@ -54,6 +55,12 @@ class Endpoints extends _is.EndpointDispatch {
           'ledger',
           null,
         ),
+      'lot': _i6hhfich.LotEndpoint()
+        ..initialize(
+          server,
+          'lot',
+          null,
+        ),
       'market': _iclbg7o9.MarketEndpoint()
         ..initialize(
           server,
@@ -84,6 +91,16 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<String?>(),
               nullable: true,
             ),
+            'role': _is.ParameterDescription(
+              name: 'role',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'status': _is.ParameterDescription(
+              name: 'status',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
           },
           call:
               (
@@ -93,6 +110,39 @@ class Endpoints extends _is.EndpointDispatch {
                   (endpoints['actor'] as _i4jybr9d.ActorEndpoint).registerActor(
                     session,
                     publicKeyHex: params['publicKeyHex'],
+                    displayName: params['displayName'],
+                    role: params['role'],
+                    status: params['status'],
+                  ),
+        ),
+        'register': _is.MethodConnector(
+          name: 'register',
+          params: {
+            'publicKeyHex': _is.ParameterDescription(
+              name: 'publicKeyHex',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'role': _is.ParameterDescription(
+              name: 'role',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'displayName': _is.ParameterDescription(
+              name: 'displayName',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['actor'] as _i4jybr9d.ActorEndpoint).register(
+                    session,
+                    publicKeyHex: params['publicKeyHex'],
+                    role: params['role'],
                     displayName: params['displayName'],
                   ),
         ),
@@ -133,6 +183,27 @@ class Endpoints extends _is.EndpointDispatch {
                     session,
                     limit: params['limit'],
                   ),
+        ),
+        'watchNotices': _is.MethodStreamConnector(
+          name: 'watchNotices',
+          params: {
+            'actorId': _is.ParameterDescription(
+              name: 'actorId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          streamParams: {},
+          returnType: _is.MethodStreamReturnType.streamType,
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+                Map<String, Stream> streamParams,
+              ) => (endpoints['actor'] as _i4jybr9d.ActorEndpoint).watchNotices(
+                session,
+                actorId: params['actorId'],
+              ),
         ),
       },
     );
@@ -315,6 +386,145 @@ class Endpoints extends _is.EndpointDispatch {
                     session,
                     params['signedMessage'],
                   ),
+        ),
+        'submitBatch': _is.MethodConnector(
+          name: 'submitBatch',
+          params: {
+            'signedMessages': _is.ParameterDescription(
+              name: 'signedMessages',
+              type: _is.getType<List<_idt.ByteData>>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['ledger'] as _icwojbcf.LedgerEndpoint).submitBatch(
+                    session,
+                    params['signedMessages'],
+                  ),
+        ),
+        'getReceipt': _is.MethodConnector(
+          name: 'getReceipt',
+          params: {
+            'msgId': _is.ParameterDescription(
+              name: 'msgId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['ledger'] as _icwojbcf.LedgerEndpoint).getReceipt(
+                    session,
+                    msgId: params['msgId'],
+                  ),
+        ),
+        'syncSince': _is.MethodConnector(
+          name: 'syncSince',
+          params: {
+            'seq': _is.ParameterDescription(
+              name: 'seq',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'limit': _is.ParameterDescription(
+              name: 'limit',
+              type: _is.getType<int?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['ledger'] as _icwojbcf.LedgerEndpoint).syncSince(
+                    session,
+                    seq: params['seq'],
+                    limit: params['limit'],
+                  ),
+        ),
+        'latestCheckpoint': _is.MethodConnector(
+          name: 'latestCheckpoint',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['ledger'] as _icwojbcf.LedgerEndpoint)
+                  .latestCheckpoint(session),
+        ),
+      },
+    );
+    connectors['lot'] = _is.EndpointConnector(
+      name: 'lot',
+      endpoint: endpoints['lot']!,
+      methodConnectors: {
+        'getLot': _is.MethodConnector(
+          name: 'getLot',
+          params: {
+            'lotId': _is.ParameterDescription(
+              name: 'lotId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['lot'] as _i6hhfich.LotEndpoint).getLot(
+                session,
+                lotId: params['lotId'],
+              ),
+        ),
+        'lineage': _is.MethodConnector(
+          name: 'lineage',
+          params: {
+            'lotId': _is.ParameterDescription(
+              name: 'lotId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['lot'] as _i6hhfich.LotEndpoint).lineage(
+                session,
+                lotId: params['lotId'],
+              ),
+        ),
+        'lotsHeldBy': _is.MethodConnector(
+          name: 'lotsHeldBy',
+          params: {
+            'actorId': _is.ParameterDescription(
+              name: 'actorId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'limit': _is.ParameterDescription(
+              name: 'limit',
+              type: _is.getType<int?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['lot'] as _i6hhfich.LotEndpoint).lotsHeldBy(
+                session,
+                actorId: params['actorId'],
+                limit: params['limit'],
+              ),
         ),
       },
     );

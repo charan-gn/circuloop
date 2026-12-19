@@ -9,3 +9,7 @@ fields:
   entityId: String
   receipt: String
   notices: List<String>
+  seq: int
+  status: String
+  receiptSignature: String
+  signerPublicKey: String

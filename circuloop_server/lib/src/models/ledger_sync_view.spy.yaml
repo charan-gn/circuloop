@@ -1,0 +1,8 @@
+class: LedgerSyncView
+fields:
+  entries: List<LedgerEntryView>
+  fromSeq: int
+  nextSeq: int
+  headSeq: int
+  hasMore: bool
+  checkpoint: CheckpointView?

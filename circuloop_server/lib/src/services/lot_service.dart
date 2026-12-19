@@ -10,8 +10,9 @@ import 'settlement_service.dart';
 class LotService {
   static Future<Map<String, dynamic>> _lockLot(
     LedgerContext ctx,
-    String lotId,
-  ) async {
+    String lotId, {
+    String? pendingDependency,
+  }) async {
     final lot = await dbQueryOne(
       ctx.session,
       'SELECT * FROM lots WHERE lot_id = @lotId FOR UPDATE',
@@ -19,6 +20,9 @@ class LotService {
       tx: ctx.tx,
     );
     if (lot == null) {
+      if (pendingDependency != null) {
+        throw LedgerPending(pendingDependency);
+      }
       throw LedgerReject(RejectCode.lotNotFound, 'lot $lotId does not exist');
     }
     return lot;
@@ -81,7 +85,11 @@ class LotService {
     LedgerContext ctx,
     LotHandoverMessage message,
   ) async {
-    final lot = await _lockLot(ctx, message.lotId);
+    final lot = await _lockLot(
+      ctx,
+      message.lotId,
+      pendingDependency: 'lot:${message.lotId}',
+    );
     _requireOwner(lot, ctx.actorId);
     _requireLive(lot);
     final recipient = await dbQueryOne(
@@ -204,6 +212,11 @@ class LotService {
     LedgerContext ctx,
     LotReceiveMessage message,
   ) async {
+    final lot = await _lockLot(
+      ctx,
+      message.lotId,
+      pendingDependency: 'lot:${message.lotId}',
+    );
     final transfer = await dbQueryOne(
       ctx.session,
       'SELECT * FROM lot_transfers WHERE lot_id = @lotId '
@@ -218,9 +231,8 @@ class LotService {
       tx: ctx.tx,
     );
     if (transfer == null) {
-      throw LedgerReject(
-        RejectCode.noPendingTransfer,
-        'no pending direct handover matches this lot and sender',
+      throw LedgerPending(
+        'handover:${message.lotId}:${message.fromActorId}:${ctx.actorId}',
       );
     }
     final pending = asInt(transfer['grams']);
@@ -231,7 +243,6 @@ class LotService {
       );
     }
 
-    final lot = await _lockLot(ctx, message.lotId);
     _requireOwner(lot, message.fromActorId);
     _requireLive(lot);
     if (asInt(lot['in_transit_grams']) < message.grams) {
@@ -453,7 +464,11 @@ class LotService {
     LedgerContext ctx,
     LotSplitMessage message,
   ) async {
-    final lot = await _lockLot(ctx, message.lotId);
+    final lot = await _lockLot(
+      ctx,
+      message.lotId,
+      pendingDependency: 'lot:${message.lotId}',
+    );
     _requireOwner(lot, ctx.actorId);
     _requireLive(lot);
     if (message.grams > await availableHeldForLot(ctx.session, ctx.tx, lot)) {
@@ -513,8 +528,16 @@ class LotService {
     LedgerContext ctx,
     LotMergeMessage message,
   ) async {
-    final parent1 = await _lockLot(ctx, message.parent1LotId);
-    final parent2 = await _lockLot(ctx, message.parent2LotId);
+    final parent1 = await _lockLot(
+      ctx,
+      message.parent1LotId,
+      pendingDependency: 'lot:${message.parent1LotId}',
+    );
+    final parent2 = await _lockLot(
+      ctx,
+      message.parent2LotId,
+      pendingDependency: 'lot:${message.parent2LotId}',
+    );
     _requireOwner(parent1, ctx.actorId);
     _requireOwner(parent2, ctx.actorId);
     _requireLive(parent1);
@@ -602,7 +625,11 @@ class LotService {
     LedgerContext ctx,
     LotProcessMessage message,
   ) async {
-    final input = await _lockLot(ctx, message.inputLotId);
+    final input = await _lockLot(
+      ctx,
+      message.inputLotId,
+      pendingDependency: 'lot:${message.inputLotId}',
+    );
     _requireOwner(input, ctx.actorId);
     _requireLive(input);
     if (message.inputGrams >
@@ -715,5 +742,25 @@ class LotService {
       params: {'lotId': lotId},
     );
     return row == null ? null : lotViewFromRow(row);
+  }
+
+  static Future<List<LotView>> lotsHeldBy(
+    Session session,
+    String actorId, {
+    int? limit,
+  }) async {
+    final rows = await dbQuery(
+      session,
+      'SELECT l.*, COALESCE((SELECT SUM(t.grams) FROM lot_transfers t '
+      'WHERE t.lot_id = l.lot_id AND t.order_id IS NULL '
+      "AND t.status = 'IN_TRANSIT'), 0) AS direct_in_transit_grams "
+      'FROM lots l WHERE l.owner_actor_id = @actorId AND l.grams > 0 '
+      'ORDER BY l.created_at DESC, l.lot_id ASC LIMIT @limit',
+      params: {
+        'actorId': actorId,
+        'limit': normalizeLimit(limit ?? 0),
+      },
+    );
+    return rows.map(lotViewFromRow).toList();
   }
 }

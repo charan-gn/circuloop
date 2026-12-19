@@ -1,0 +1,14 @@
+class: NoticeView
+fields:
+  noticeId: String
+  seq: int
+  msgId: String
+  actorId: String
+  type: String
+  messageType: String
+  entityId: String
+  sourceActorId: String
+  payload: String
+  signature: String
+  signerPublicKey: String
+  createdAt: int

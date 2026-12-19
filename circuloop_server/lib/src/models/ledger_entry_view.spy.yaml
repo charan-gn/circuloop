@@ -1,0 +1,13 @@
+class: LedgerEntryView
+fields:
+  seq: int
+  msgId: String
+  type: String
+  messageType: String
+  actorId: String
+  bytes: List<int>
+  bytesHex: String
+  receivedAt: int
+  status: String
+  entityId: String
+  receipt: String

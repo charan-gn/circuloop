@@ -1,0 +1,10 @@
+class: CheckpointView
+fields:
+  seq: int
+  prevHash: String
+  headHash: String
+  msgId: String
+  payload: String
+  signature: String
+  signerPublicKey: String
+  createdAt: int

@@ -1,0 +1,9 @@
+class: LedgerBatchResult
+fields:
+  results: List<LedgerSubmitResult>
+  acceptedCount: int
+  duplicateCount: int
+  pendingCount: int
+  rejectedCount: int
+  headSeq: int
+  error: String?

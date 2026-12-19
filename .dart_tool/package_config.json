@@ -2,28 +2,16 @@
   "configVersion": 2,
   "packages": [
     {
-      "name": "_discoveryapis_commons",
-      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/_discoveryapis_commons-1.0.8",
-      "packageUri": "lib/",
-      "languageVersion": "3.9"
-    },
-    {
       "name": "_fe_analyzer_shared",
-      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/_fe_analyzer_shared-112.0.0",
+      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/_fe_analyzer_shared-109.0.0",
       "packageUri": "lib/",
-      "languageVersion": "3.13"
-    },
-    {
-      "name": "amazon_cognito_identity_dart_2",
-      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/amazon_cognito_identity_dart_2-3.8.2",
-      "packageUri": "lib/",
-      "languageVersion": "2.13"
+      "languageVersion": "3.11"
     },
     {
       "name": "analyzer",
-      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/analyzer-14.8.0",
+      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/analyzer-14.5.0",
       "packageUri": "lib/",
-      "languageVersion": "3.13"
+      "languageVersion": "3.11"
     },
     {
       "name": "archive",
@@ -147,39 +135,15 @@
     },
     {
       "name": "frontend_server_client",
-      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/frontend_server_client-4.2.0",
+      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/frontend_server_client-4.1.0",
       "packageUri": "lib/",
-      "languageVersion": "3.13"
+      "languageVersion": "3.10"
     },
     {
       "name": "glob",
       "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/glob-2.2.0",
       "packageUri": "lib/",
       "languageVersion": "3.3"
-    },
-    {
-      "name": "google_cloud",
-      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/google_cloud-0.5.0",
-      "packageUri": "lib/",
-      "languageVersion": "3.9"
-    },
-    {
-      "name": "google_identity_services_web",
-      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/google_identity_services_web-0.3.3+1",
-      "packageUri": "lib/",
-      "languageVersion": "3.4"
-    },
-    {
-      "name": "googleapis",
-      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/googleapis-17.0.0",
-      "packageUri": "lib/",
-      "languageVersion": "3.9"
-    },
-    {
-      "name": "googleapis_auth",
-      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/googleapis_auth-2.4.0",
-      "packageUri": "lib/",
-      "languageVersion": "3.9"
     },
     {
       "name": "hooks",
@@ -216,12 +180,6 @@
       "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/isolated_object-0.1.0",
       "packageUri": "lib/",
       "languageVersion": "3.6"
-    },
-    {
-      "name": "js",
-      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/js-0.7.2",
-      "packageUri": "lib/",
-      "languageVersion": "3.7"
     },
     {
       "name": "lints",
@@ -370,24 +328,6 @@
     {
       "name": "serverpod_client",
       "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/serverpod_client-4.2.0",
-      "packageUri": "lib/",
-      "languageVersion": "3.12"
-    },
-    {
-      "name": "serverpod_cloud_storage",
-      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/serverpod_cloud_storage-4.2.0",
-      "packageUri": "lib/",
-      "languageVersion": "3.12"
-    },
-    {
-      "name": "serverpod_cloud_storage_gcp",
-      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/serverpod_cloud_storage_gcp-4.2.0",
-      "packageUri": "lib/",
-      "languageVersion": "3.12"
-    },
-    {
-      "name": "serverpod_cloud_storage_s3_compat",
-      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/serverpod_cloud_storage_s3_compat-4.2.0",
       "packageUri": "lib/",
       "languageVersion": "3.12"
     },
@@ -585,9 +525,9 @@
     },
     {
       "name": "web",
-      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/web-1.1.2",
+      "rootUri": "file:///home/codespace/.pub-cache/hosted/pub.dev/web-1.1.1",
       "packageUri": "lib/",
-      "languageVersion": "3.13"
+      "languageVersion": "3.4"
     },
     {
       "name": "web_socket",
@@ -651,6 +591,6 @@
     }
   ],
   "generator": "pub",
-  "generatorVersion": "3.14.4",
+  "generatorVersion": "3.12.2",
   "pubCache": "file:///home/codespace/.pub-cache"
 }

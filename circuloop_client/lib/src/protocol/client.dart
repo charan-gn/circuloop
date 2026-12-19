@@ -13,18 +13,28 @@
 import 'dart:async' as _ida;
 import 'dart:typed_data' as _idt;
 import 'package:circuloop_client/src/protocol/actor_view.dart' as _inff25rc;
+import 'package:circuloop_client/src/protocol/checkpoint_view.dart'
+    as _iiw2wnko;
 import 'package:circuloop_client/src/protocol/credit_balance_view.dart'
     as _i0npcb5g;
 import 'package:circuloop_client/src/protocol/credit_event_view.dart'
     as _i7rrtsw6;
 import 'package:circuloop_client/src/protocol/dispute_view.dart' as _i3q8p5d9;
+import 'package:circuloop_client/src/protocol/ledger_batch_result.dart'
+    as _iou6utck;
 import 'package:circuloop_client/src/protocol/ledger_submit_result.dart'
     as _i95uefb0;
+import 'package:circuloop_client/src/protocol/ledger_sync_view.dart'
+    as _i3tt4bzi;
 import 'package:circuloop_client/src/protocol/listing_view.dart' as _iq2fhem4;
+import 'package:circuloop_client/src/protocol/lot_lineage_view.dart'
+    as _iu801qnk;
 import 'package:circuloop_client/src/protocol/lot_view.dart' as _idnya17a;
+import 'package:circuloop_client/src/protocol/notice_view.dart' as _imvy8qrw;
 import 'package:circuloop_client/src/protocol/order_view.dart' as _it6hdvvh;
 import 'package:circuloop_client/src/protocol/price_table_view.dart'
     as _i2i6mhpy;
+import 'package:circuloop_client/src/protocol/receipt_view.dart' as _i0pljvpu;
 import 'package:circuloop_client/src/protocol/reputation_view.dart'
     as _iffs58ew;
 import 'package:circuloop_client/src/protocol/settlement_view.dart'
@@ -44,11 +54,30 @@ class EndpointActor extends _isc.EndpointRef {
   _ida.Future<_inff25rc.ActorView> registerActor({
     required String publicKeyHex,
     String? displayName,
+    String? role,
+    String? status,
   }) => caller.callServerEndpoint<_inff25rc.ActorView>(
     'actor',
     'registerActor',
     {
       'publicKeyHex': publicKeyHex,
+      'displayName': displayName,
+      'role': role,
+      'status': status,
+    },
+  );
+
+  /// Registers (or updates) an actor from its public key and role.
+  _ida.Future<_inff25rc.ActorView> register({
+    required String publicKeyHex,
+    String? role,
+    String? displayName,
+  }) => caller.callServerEndpoint<_inff25rc.ActorView>(
+    'actor',
+    'register',
+    {
+      'publicKeyHex': publicKeyHex,
+      'role': role,
       'displayName': displayName,
     },
   );
@@ -65,6 +94,19 @@ class EndpointActor extends _isc.EndpointRef {
         'actor',
         'listActors',
         {'limit': limit},
+      );
+
+  /// Streams signed notices addressed to [actorId], starting with a snapshot
+  /// of persisted notices followed by live updates.
+  _ida.Stream<_imvy8qrw.NoticeView> watchNotices({required String actorId}) =>
+      caller.callStreamingServerEndpoint<
+        _ida.Stream<_imvy8qrw.NoticeView>,
+        _imvy8qrw.NoticeView
+      >(
+        'actor',
+        'watchNotices',
+        {'actorId': actorId},
+        {},
       );
 }
 
@@ -167,6 +209,76 @@ class EndpointLedger extends _isc.EndpointRef {
     'ledger',
     'submit',
     {'signedMessage': signedMessage},
+  );
+
+  /// Submits a batch of signed messages in order. Batches over the hard cap
+  /// are rejected as a whole without processing any message.
+  _ida.Future<_iou6utck.LedgerBatchResult> submitBatch(
+    List<_idt.ByteData> signedMessages,
+  ) => caller.callServerEndpoint<_iou6utck.LedgerBatchResult>(
+    'ledger',
+    'submitBatch',
+    {'signedMessages': signedMessages},
+  );
+
+  _ida.Future<_i0pljvpu.ReceiptView?> getReceipt({required String msgId}) =>
+      caller.callServerEndpoint<_i0pljvpu.ReceiptView?>(
+        'ledger',
+        'getReceipt',
+        {'msgId': msgId},
+      );
+
+  _ida.Future<_i3tt4bzi.LedgerSyncView> syncSince({
+    required int seq,
+    int? limit,
+  }) => caller.callServerEndpoint<_i3tt4bzi.LedgerSyncView>(
+    'ledger',
+    'syncSince',
+    {
+      'seq': seq,
+      'limit': limit,
+    },
+  );
+
+  _ida.Future<_iiw2wnko.CheckpointView?> latestCheckpoint() =>
+      caller.callServerEndpoint<_iiw2wnko.CheckpointView?>(
+        'ledger',
+        'latestCheckpoint',
+        {},
+      );
+}
+
+/// {@category Endpoint}
+class EndpointLot extends _isc.EndpointRef {
+  EndpointLot(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'lot';
+
+  _ida.Future<_idnya17a.LotView?> getLot({required String lotId}) =>
+      caller.callServerEndpoint<_idnya17a.LotView?>(
+        'lot',
+        'getLot',
+        {'lotId': lotId},
+      );
+
+  _ida.Future<_iu801qnk.LotLineageView?> lineage({required String lotId}) =>
+      caller.callServerEndpoint<_iu801qnk.LotLineageView?>(
+        'lot',
+        'lineage',
+        {'lotId': lotId},
+      );
+
+  _ida.Future<List<_idnya17a.LotView>> lotsHeldBy({
+    required String actorId,
+    int? limit,
+  }) => caller.callServerEndpoint<List<_idnya17a.LotView>>(
+    'lot',
+    'lotsHeldBy',
+    {
+      'actorId': actorId,
+      'limit': limit,
+    },
   );
 }
 
@@ -358,6 +470,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointLedger ledger = EndpointLedger(this);
 
+  late final EndpointLot lot = EndpointLot(this);
+
   late final EndpointMarket market = EndpointMarket(this);
 
   late final EndpointReputation reputation = EndpointReputation(this);
@@ -368,6 +482,7 @@ class Client extends _isc.ServerpodClientShared {
     'credit': credit,
     'dispute': dispute,
     'ledger': ledger,
+    'lot': lot,
     'market': market,
     'reputation': reputation,
   };
