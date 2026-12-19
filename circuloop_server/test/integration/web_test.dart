@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:circuloop_codec/circuloop_codec.dart';
 import 'package:circuloop_server/src/web/web_config.dart';
@@ -55,6 +54,7 @@ void main() {
         final built = session.build();
         final pod = built.serverpod;
         configureWebServer(pod);
+        await pod.webServer.start();
         port = pod.webServer.port!;
       });
 

@@ -10,7 +10,40 @@ services:
       POSTGRES_PASSWORD: "Tp6TWf35O8-tjvszMZmM0z34EM84YWMS"
     volumes:
       - circuloop_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d circuloop"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 
+  server:
+    build:
+      # Build from the repository root: the Dockerfile copies both
+      # circuloop_codec and circuloop_server into a shared Dart workspace.
+      context: ..
+      dockerfile: circuloop_server/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVERPOD_RUN_MODE: production
+      SERVERPOD_APPLY_MIGRATIONS: "true"
+      SERVERPOD_DATABASE_HOST: postgres
+      SERVERPOD_DATABASE_PORT: "5432"
+      SERVERPOD_DATABASE_NAME: circuloop
+      SERVERPOD_DATABASE_USER: postgres
+      SERVERPOD_DATABASE_REQUIRE_SSL: "false"
+      SERVERPOD_DATABASE_PASSWORD: "Tp6TWf35O8-tjvszMZmM0z34EM84YWMS"
+      # Replace these development secrets before exposing the server.
+      SERVERPOD_SERVICE_SECRET: "dev-service-secret-not-for-production"
+      SERVERPOD_PASSWORD_smsWebhookSecret: "dev-sms-webhook-secret"
+      # Set to a registered actor id to enable DISPUTE_RESOLVE.
+      SERVERPOD_PASSWORD_arbiterActorId: "REPLACE_WITH_ARBITER_ACTOR_ID"
+      SERVERPOD_ALLOWED_ORIGINS: "http://localhost:8082,http://127.0.0.1:8082,http://localhost:8080,http://127.0.0.1:8080"
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+      - "8082:8082"
 
   # Test services
   postgres_test:

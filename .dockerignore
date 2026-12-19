@@ -1,0 +1,13 @@
+.git
+.dart_tool
+**/.dart_tool
+.serverpod
+**/.serverpod
+build
+**/build
+.venv
+android
+circuloop_web
+demo
+flutter_app
+ledger

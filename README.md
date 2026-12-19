@@ -228,3 +228,92 @@ endpoints.
 - **2026-12-19:** The old Serverpod/Flutter and Android clients are legacy
   experiments, not the primary marketplace. They can be removed in a later
   cleanup without touching the API.
+
+## Part B — Serverpod backend, signed ledger and Android contract
+
+Part B adds the server-side circular-economy backend on top of the legacy
+marketplace repository. It keeps the Part A sequencer and `circuloop_codec`
+wire format, and exposes every economic action as a signed, idempotent binary
+message processed in one database transaction. All user-initiated economic
+writes go through the sequencer. The only exception is automatic time-based
+expiry of listings/orders (scheduled future call, inline cleanup and `market`
+reads), which updates `EXPIRED` status and releases reservations without a
+signed message, ledger entry or `ORDER_EXPIRED` notice.
+
+### What Part B contains
+
+| Path | Purpose |
+| --- | --- |
+| `circuloop_codec/` | Shared Dart wire codec: binary message layouts, `msgId`, P-256 signing/verification, DER↔raw conversion (`P256Crypto.derDecodeToRaw`) |
+| `circuloop_server/` | Serverpod 4.2 backend: Part A ledger sequencer plus Part B actors, lots, listings, orders, settlements, credits, disputes, reputation, read endpoints, hosted SPA and SMS webhook |
+| `circuloop_client/` | Generated Serverpod client used by Dart/Flutter and as the protocol reference for Android |
+| `circuloop_server/migrations/` | Part A and Part B SQL migrations, applied on startup when `SERVERPOD_APPLY_MIGRATIONS=true` |
+| `docs/android-contract.md` | Complete Android integration contract: transport URLs, Keystore DER→raw signing, message layouts, endpoints/models, offline outbox + idempotent `submitBatch`, reconciliation via `syncSince`/`watchNotices`/`latestCheckpoint`, every reject code and every notice type |
+| `circuloop_server/docker-compose.yaml` | Postgres + server composition (server image builds from repo root so the codec path dependency is available) |
+
+Highlights:
+
+- **Single signed ledger:** messages are at most 198 bytes, end with a raw
+  64-byte P-256 `r||s` signature (DER is rejected), use integer grams and
+  integer paise, and are deduplicated by 12-byte `msgId`.
+- **Idempotent batch sync:** `ledger.submitBatch` accepts up to 100 messages and
+  returns per-message accepted/duplicate/pending/rejected results; out-of-order
+  dependencies are queued and retried.
+- **Reconciliation:** `ledger.syncSince` pages sequentially with chain
+  checkpoints, `ledger.latestCheckpoint` exposes the signed head, and
+  `actor.watchNotices`/`dispute.watch` stream signed notices and dispute
+  updates.
+- **Business rules:** 200 bps delivery tolerance with automatic weight dispute,
+  integer-paise settlement/refund, 20-sample median price tables, linear
+  vesting credits, arbiter dispute resolution and clamped reputation scoring.
+- **Web surface:** hosted SPA on port 8082, exact-origin CORS/security
+  middleware, and HMAC-authenticated `POST /webhooks/sms`.
+
+### Quick start with Docker Compose
+
+From the repository root:
+
+```bash
+docker compose -f circuloop_server/docker-compose.yaml up --build
+```
+
+This starts:
+
+- Postgres on host port `8090` (database `circuloop`)
+- `circuloop_server` built from the repo root, running in production mode with
+  migrations applied automatically
+  - API/WebSocket: `http://localhost:8080/` (Android emulator:
+    `http://10.0.2.2:8080/`)
+  - Insights: `http://localhost:8081/`
+  - Web SPA, CORS middleware and SMS webhook: `http://localhost:8082/`
+
+Open `http://localhost:8082/` for the hosted SPA. Stop with:
+
+```bash
+docker compose -f circuloop_server/docker-compose.yaml down
+```
+
+The compose file contains development-only passwords and placeholder secrets
+(`SERVERPOD_SERVICE_SECRET`, `smsWebhookSecret`, `arbiterActorId`). Replace
+them, set the production public hosts in
+`circuloop_server/config/production.yaml`, and terminate TLS in front of port
+8080 before exposing the server. See `circuloop_server/README.md` for local
+development, configuration variables, endpoints and webhook details.
+
+### Tests
+
+Dart SDK `^3.12.2` is required. The test config uses an embedded PostgreSQL
+instance, so no external database is needed:
+
+```bash
+# From the repository root
+dart pub get
+cd circuloop_codec && dart test --reporter expanded
+cd ../circuloop_server && dart test --reporter expanded
+```
+
+`circuloop_codec` covers wire round-trips, validation, signatures and DER
+conversion; `circuloop_server` covers the Part A sequencer, Part B integration
+flows, credits, disputes and the web/SPA/SMS webhook surface.
+
+See `docs/android-contract.md` for the Android client contract.

@@ -214,7 +214,7 @@ void main() {
         );
         final buyerRep = await endpoints.reputation.score(
           session,
-          actorId: recycler.actorId,
+          actorId: processor.actorId,
         );
         expect(sellerRep.completedOrders, 1);
         expect(sellerRep.score, 510);

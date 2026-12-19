@@ -1,18 +1,24 @@
-# Build from the project root with:
-# docker build -f circuloop_server/Dockerfile .
+# Build from the repository root (the directory containing pubspec.lock,
+# circuloop_codec/ and circuloop_server/):
+#   docker build -f circuloop_server/Dockerfile .
+#
+# circuloop_server depends on ../circuloop_codec through a path dependency, so
+# the build stage copies both packages and generates a minimal Dart workspace
+# that keeps dependency versions locked by the repository root pubspec.lock.
 
 # Build stage
 FROM dart:3.12.2 AS build
 
-# Create a minimal workspace that preserves locked server dependency versions.
 WORKDIR /app
 COPY pubspec.lock .
+COPY circuloop_codec circuloop_codec
 COPY circuloop_server circuloop_server
 RUN printf '%s\n' \
   'name: _' \
   'environment:' \
   '  sdk: ^3.12.2' \
   'workspace:' \
+  '  - circuloop_codec' \
   '  - circuloop_server' \
   > pubspec.yaml
 RUN dart pub get
