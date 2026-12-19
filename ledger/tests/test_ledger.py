@@ -9,7 +9,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
 from app import create_app
-from crypto import canonical_event, sha256_hex
+from crypto import canonical_event, canonical_lot_event, sha256_hex
 
 
 @pytest.fixture
@@ -80,25 +80,25 @@ def farmer(client):
 def test_contract_hash_vector():
     fields = {
         "eventId": "11111111-1111-4111-8111-111111111111",
-        "batchId": "22222222-2222-4222-8222-222222222222",
+        "lotId": "22222222-2222-4222-8222-222222222222",
         "type": "REGISTER",
-        "actorId": "farmer:33333333-3333-4333-8333-333333333333",
+        "actorId": "generator:33333333-3333-4333-8333-333333333333",
         "ts": 1764000000000,
         "lat": None,
         "lon": None,
-        "data": {"crop": "wheat", "grade": "A", "weightKg": 100},
+        "data": {"condition": "reusable", "material": "pet_plastic", "weightKg": 100},
         "prevHash": "",
     }
-    canonical = canonical_event(fields)
+    canonical = canonical_lot_event(fields)
     assert canonical == (
-        '{"actorId":"farmer:33333333-3333-4333-8333-333333333333",'
-        '"batchId":"22222222-2222-4222-8222-222222222222",'
-        '"data":{"crop":"wheat","grade":"A","weightKg":100},'
+        '{"actorId":"generator:33333333-3333-4333-8333-333333333333",'
+        '"data":{"condition":"reusable","material":"pet_plastic","weightKg":100},'
         '"eventId":"11111111-1111-4111-8111-111111111111",'
-        '"lat":null,"lon":null,"prevHash":"","ts":1764000000000,"type":"REGISTER"}'
+        '"lat":null,"lon":null,"lotId":"22222222-2222-4222-8222-222222222222",'
+        '"prevHash":"","ts":1764000000000,"type":"REGISTER"}'
     )
     assert sha256_hex(canonical) == (
-        "cfad1baad5f9915b39aba2d330ca28b79feb12706d275fc7533c376361ebed80"
+        "c3c56027ff8d4f7bf87d89e6a40d86853ce838c3af165ab10c22a270c3ace933"
     )
 
 

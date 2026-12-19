@@ -22,6 +22,20 @@ EVENT_FIELDS = (
     "prevHash",
 )
 
+# CircuLoop contracts v1 wire shape. The existing v2 handlers still use
+# EVENT_FIELDS; T2-T4 migrate them to LOT_EVENT_FIELDS without aliases.
+LOT_EVENT_FIELDS = (
+    "eventId",
+    "lotId",
+    "type",
+    "actorId",
+    "ts",
+    "lat",
+    "lon",
+    "data",
+    "prevHash",
+)
+
 ALLOWED_TYPES = {
     "REGISTER",
     "TRANSFER",
@@ -38,6 +52,15 @@ MARKET_BATCH = "market"
 def canonical_event(event: dict) -> str:
     return json.dumps(
         {field: event[field] for field in EVENT_FIELDS},
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+
+
+def canonical_lot_event(event: dict) -> str:
+    return json.dumps(
+        {field: event[field] for field in LOT_EVENT_FIELDS},
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=False,
