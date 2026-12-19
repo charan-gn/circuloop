@@ -1,0 +1,16 @@
+class: LotView
+fields:
+  lotId: String
+  ownerActorId: String
+  materialCode: int
+  material: String
+  grade: int
+  contaminationBps: int
+  grams: int
+  heldGrams: int
+  reservedGrams: int
+  inTransitGrams: int
+  availableGrams: int
+  status: String
+  createdAt: int
+  updatedAt: int

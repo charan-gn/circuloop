@@ -1,0 +1,29 @@
+actor:
+  - registerActor:
+  - getActor:
+  - listActors:
+credit:
+  - balance:
+  - history:
+  - vesting:
+dispute:
+  - list:
+  - get:
+  - watch:
+ledger:
+  - submit:
+market:
+  - listings:
+  - listing:
+  - orders:
+  - order:
+  - priceTables:
+  - priceTable:
+  - settlements:
+  - settlement:
+  - settlementForOrder:
+  - lots:
+  - lot:
+reputation:
+  - score:
+  - leaderboard:

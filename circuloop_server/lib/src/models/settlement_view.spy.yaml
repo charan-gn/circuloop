@@ -1,0 +1,17 @@
+class: SettlementView
+fields:
+  settlementId: String
+  orderId: String
+  lotId: String
+  buyerActorId: String
+  sellerActorId: String
+  quantityGrams: int
+  pricePerKgPaise: int
+  totalPaise: int
+  sellerPayablePaise: int
+  buyerRefundPaise: int
+  status: String
+  buyerLotId: String?
+  sellerLotId: String?
+  createdAt: int
+  updatedAt: int

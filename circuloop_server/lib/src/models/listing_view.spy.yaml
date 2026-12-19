@@ -1,0 +1,17 @@
+class: ListingView
+fields:
+  listingId: String
+  lotId: String
+  ownerActorId: String
+  materialCode: int
+  material: String
+  grade: int
+  quantityGrams: int
+  soldGrams: int
+  reservedGrams: int
+  availableGrams: int
+  pricePerKgPaise: int
+  expiresAt: int
+  status: String
+  createdAt: int
+  updatedAt: int

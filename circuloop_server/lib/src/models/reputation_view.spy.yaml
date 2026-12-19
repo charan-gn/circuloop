@@ -1,0 +1,10 @@
+class: ReputationView
+fields:
+  actorId: String
+  score: int
+  completedOrders: int
+  disputesWon: int
+  disputesPartial: int
+  disputesLost: int
+  canceledOrders: int
+  updatedAt: int

@@ -1,0 +1,13 @@
+class: CreditBucketView
+fields:
+  bucketId: String
+  ownerActorId: String
+  lotId: String?
+  totalGrams: int
+  remainingGrams: int
+  vestedGrams: int
+  availableGrams: int
+  vestingStart: int
+  vestingDurationSecs: int
+  vestsAt: int
+  createdAt: int

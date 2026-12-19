@@ -1,0 +1,9 @@
+class: VestingView
+fields:
+  actorId: String
+  asOf: int
+  totalGrams: int
+  vestedGrams: int
+  availableGrams: int
+  unvestedGrams: int
+  buckets: List<CreditBucketView>

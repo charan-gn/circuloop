@@ -1,0 +1,8 @@
+class: CreditBalanceView
+fields:
+  actorId: String
+  totalGrams: int
+  vestedGrams: int
+  availableGrams: int
+  unvestedGrams: int
+  asOf: int

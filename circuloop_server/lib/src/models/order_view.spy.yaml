@@ -1,0 +1,16 @@
+class: OrderView
+fields:
+  orderId: String
+  listingId: String
+  lotId: String
+  buyerActorId: String
+  sellerActorId: String
+  quantityGrams: int
+  pricePerKgPaise: int
+  totalPaise: int
+  status: String
+  expiresAt: int
+  settlementId: String?
+  disputeId: String?
+  createdAt: int
+  updatedAt: int

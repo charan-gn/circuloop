@@ -1,0 +1,18 @@
+class: DisputeView
+fields:
+  disputeId: String
+  orderId: String
+  openedByActorId: String
+  reasonCode: int
+  claimedGrams: int
+  evidenceHash: String
+  status: String
+  autoOpened: bool
+  receivedGrams: int?
+  awardBuyerGrams: int?
+  awardSellerGrams: int?
+  resolvedByActorId: String?
+  resolvedAt: int?
+  createdAt: int
+  updatedAt: int
+  version: int

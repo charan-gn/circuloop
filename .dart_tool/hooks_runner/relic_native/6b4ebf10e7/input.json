@@ -1,0 +1,21 @@
+{
+  "assets": {},
+  "config": {
+    "build_asset_types": [
+      "code_assets/code"
+    ],
+    "extensions": {
+      "code_assets": {
+        "link_mode_preference": "dynamic",
+        "target_architecture": "x64",
+        "target_os": "linux"
+      }
+    },
+    "linking_enabled": false
+  },
+  "out_dir_shared": "/workspaces/circuloop/.dart_tool/hooks_runner/shared/relic_native/build/",
+  "out_file": "/workspaces/circuloop/.dart_tool/hooks_runner/relic_native/6b4ebf10e7/output.json",
+  "package_name": "relic_native",
+  "package_root": "/home/codespace/.pub-cache/hosted/pub.dev/relic_native-2.0.0/",
+  "user_defines": {}
+}

@@ -1,0 +1,6 @@
+class: ActorView
+fields:
+  actorId: String
+  publicKeyHex: String
+  displayName: String
+  createdAt: int

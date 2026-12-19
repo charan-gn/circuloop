@@ -1,0 +1,8 @@
+class: PriceTableView
+fields:
+  materialCode: int
+  material: String
+  medianPricePerKgPaise: int
+  sampleCount: int
+  windowSize: int
+  updatedAt: int

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CircuLoop</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; color: #17301f; background: #f5fbf6; }
+    main { max-width: 46rem; margin: 0 auto; background: #fff; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 24px rgba(23,48,31,.08); }
+    h1 { margin-top: 0; }
+    code { background: #eaf5ee; padding: .15rem .35rem; border-radius: 4px; }
+    ul { line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>CircuLoop</h1>
+    <p>Local circular-economy marketplace hosted by the CircuLoop Serverpod backend.</p>
+    <h2>Part B economy endpoints</h2>
+    <ul>
+      <li><code>ActorEndpoint</code> — register and read ledger actors.</li>
+      <li><code>LedgerEndpoint.submit</code> — submit signed wire messages.</li>
+      <li><code>MarketEndpoint</code> — browse listings, orders, lots, settlements and median price tables.</li>
+      <li><code>CreditEndpoint</code> — view credit balance, history and vesting buckets.</li>
+      <li><code>ReputationEndpoint</code> — read scores and leaderboard.</li>
+      <li><code>DisputeEndpoint</code> — list disputes and watch live updates.</li>
+    </ul>
+    <p>SMS gateway webhook: <code>POST /webhooks/sms</code>.</p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,10 @@
+class: CreditEventView
+fields:
+  eventId: String
+  type: String
+  actorId: String
+  counterpartyActorId: String?
+  grams: int
+  lotId: String?
+  msgId: String
+  createdAt: int

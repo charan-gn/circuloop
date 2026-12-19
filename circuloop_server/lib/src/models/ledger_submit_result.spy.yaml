@@ -1,0 +1,11 @@
+class: LedgerSubmitResult
+fields:
+  accepted: bool
+  duplicate: bool
+  msgId: String
+  messageType: String
+  code: String
+  detail: String
+  entityId: String
+  receipt: String
+  notices: List<String>
