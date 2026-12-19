@@ -134,4 +134,95 @@ class MeshEnvelopeTest {
 
         assertEquals(listOf("REGISTER"), filtered.events.map { it.type })
     }
+
+    @Test
+    fun `content envelope round trips listings and chats`() {
+        val listing = MeshContent.Listing(
+            listingId = "44444444-4444-4444-8444-444444444441",
+            lotId = "44444444-4444-4444-8444-444444444442",
+            material = "cardboard",
+            condition = "recyclable",
+            weightKg = 25,
+            note = "Boxes",
+            lat = "17.385044",
+            lon = "78.486671",
+            ownerId = "owner-1",
+            actorName = "Asha",
+            ts = 1764000000000,
+        )
+        val chat = MeshContent.Chat(
+            messageId = "44444444-4444-4444-8444-444444444443",
+            listingId = listing.listingId,
+            senderId = "collector-1",
+            senderName = "Ravi",
+            body = "Can collect today",
+            ts = 1764000001000,
+        )
+        val envelope = MeshEnvelope.content("phone-a", listOf(listing, chat))
+
+        val parsed = MeshEnvelope.parse(envelope.encode())
+
+        assertEquals(MeshKind.CONTENT, parsed?.kind)
+        assertEquals(listOf(listing, chat), parsed?.contents)
+        assertEquals(envelope.envelopeId, parsed?.envelopeId)
+    }
+
+    @Test
+    fun `ack envelope carries event and content ids`() {
+        val ack = MeshEnvelope.ack(
+            senderId = "phone-b",
+            eventIds = listOf("e1"),
+            contentIds = listOf("listing-1", "message-1"),
+        )
+
+        val parsed = MeshEnvelope.parse(ack.encode())
+
+        assertEquals(listOf("e1"), parsed?.ackedEventIds)
+        assertEquals(listOf("listing-1", "message-1"), parsed?.ackedContentIds)
+    }
+
+    @Test
+    fun `sms policy includes listing and pickup events but never gps`() {
+        val register = register()
+        val listing = Event.create(
+            batchId = batchId,
+            type = "LISTING",
+            data = mapOf(
+                "material" to "ewaste",
+                "condition" to "reusable",
+                "weightKg" to 5,
+            ),
+            signer = TestSigner,
+            ts = 1764000002000,
+            prevHash = register.hash,
+        )
+        val gps = gps(listing.hash)
+        val pickupRequest = Event.create(
+            batchId = batchId,
+            type = "PICKUP_REQUEST",
+            data = mapOf("windowStartTs" to 1764000000000L),
+            signer = TestSigner,
+            ts = 1764000003000,
+            prevHash = gps.hash,
+        )
+        val pickupAccept = Event.create(
+            batchId = batchId,
+            type = "PICKUP_ACCEPT",
+            data = mapOf("windowStartTs" to 1764000000000L),
+            signer = TestSigner,
+            ts = 1764000004000,
+            prevHash = pickupRequest.hash,
+        )
+        val envelope = MeshEnvelope.events(
+            "phone-a",
+            listOf(register, listing, gps, pickupRequest, pickupAccept),
+        )
+
+        val filtered = SmsPolicy.filter(envelope)
+
+        assertEquals(
+            listOf("REGISTER", "LISTING", "PICKUP_REQUEST", "PICKUP_ACCEPT"),
+            filtered.events.map { it.type },
+        )
+    }
 }

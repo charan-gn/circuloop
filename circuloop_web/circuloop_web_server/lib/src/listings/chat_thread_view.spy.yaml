@@ -1,0 +1,4 @@
+class: ChatThreadView
+fields:
+  listingId: String
+  messages: List<ChatMessageView>

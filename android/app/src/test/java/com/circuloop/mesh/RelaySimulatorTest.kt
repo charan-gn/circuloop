@@ -54,6 +54,9 @@ class RelaySimulatorTest {
         val outbox = LinkedHashMap<String, Event>()
         val seen = mutableSetOf<String>()
         val synced = mutableSetOf<String>()
+        val contentOutbox = LinkedHashMap<String, MeshContent>()
+        val seenContent = mutableSetOf<String>()
+        val syncedContent = mutableSetOf<String>()
 
         override fun hasSeen(eventId: String) = eventId in seen
         override fun markSeen(eventIds: Collection<String>) {
@@ -71,11 +74,30 @@ class RelaySimulatorTest {
         }
 
         override fun pendingCount(): Int = pending().size
+
+        override fun hasSeenContent(contentId: String) = contentId in seenContent
+        override fun markContentSeen(contentIds: Collection<String>) {
+            seenContent += contentIds
+        }
+
+        override fun enqueueContent(content: MeshContent): Boolean =
+            contentOutbox.putIfAbsent(content.id, content) == null
+
+        override fun pendingContent(): List<MeshContent> =
+            contentOutbox.values.filter { it.id !in syncedContent }.sortedBy { it.ts }
+
+        override fun markContentSynced(contentIds: Collection<String>) {
+            contentIds.forEach { if (it in contentOutbox) syncedContent += it }
+        }
+
+        override fun pendingContentCount(): Int = pendingContent().size
     }
 
     private class FakeLedger : LedgerGateway {
         val events = LinkedHashMap<String, Event>()
         private val byBatch = mutableMapOf<String, MutableList<Event>>()
+        val listings = LinkedHashMap<String, MeshContent.Listing>()
+        val chats = LinkedHashMap<String, MeshContent.Chat>()
         var online = true
 
         override fun available(): Boolean = online
@@ -104,6 +126,29 @@ class RelaySimulatorTest {
                 this.events[event.eventId] = event
                 byBatch.getOrPut(event.batchId) { mutableListOf() } += event
                 accepted += event.eventId
+            }
+            return UploadResult(accepted, rejected)
+        }
+
+        override fun uploadContent(items: List<MeshContent>): UploadResult {
+            if (!online) return UploadResult(emptyList(), items.map { it.id }, "offline")
+            val accepted = mutableListOf<String>()
+            val rejected = mutableListOf<String>()
+            for (item in items) {
+                when (item) {
+                    is MeshContent.Listing -> {
+                        listings.putIfAbsent(item.listingId, item)
+                        accepted += item.listingId
+                    }
+                    is MeshContent.Chat -> {
+                        if (item.listingId !in listings) {
+                            rejected += item.messageId
+                        } else {
+                            chats.putIfAbsent(item.messageId, item)
+                            accepted += item.messageId
+                        }
+                    }
+                }
             }
             return UploadResult(accepted, rejected)
         }
@@ -223,13 +268,15 @@ class RelaySimulatorTest {
 
         override fun send(envelope: MeshEnvelope): Int {
             val filtered = SmsPolicy.filter(envelope).let { filtered ->
-                if (filtered.kind == MeshKind.EVENTS && filtered.events.size > 4) {
-                    filtered.copy(events = filtered.events.take(4))
-                } else {
-                    filtered
+                when {
+                    filtered.kind == MeshKind.EVENTS && filtered.events.size > 4 ->
+                        filtered.copy(events = filtered.events.take(4))
+                    filtered.kind == MeshKind.CONTENT && filtered.contents.size > 4 ->
+                        filtered.copy(contents = filtered.contents.take(4))
+                    else -> filtered
                 }
             }
-            if (filtered.events.isEmpty() && filtered.ackedEventIds.isEmpty()) return 0
+            if (filtered.isEmpty()) return 0
             val destination = if (envelope.kind == MeshKind.ACK) {
                 replyTo ?: gateway
             } else {
@@ -244,7 +291,7 @@ class RelaySimulatorTest {
     private fun radioNode(
         network: SimNetwork,
         name: String,
-        ledger: FakeLedger? = null,
+        ledger: LedgerGateway? = null,
     ): Pair<RelayEngine, SimStore> {
         val store = SimStore()
         val transport = SimRadio(name, network)
@@ -390,5 +437,149 @@ class RelaySimulatorTest {
         assertEquals(0, ledger.events.size)
         assertEquals(3, storeB.pendingCount())
         assertEquals(3, storeA.pendingCount())
+    }
+
+    private fun listing(): MeshContent.Listing = MeshContent.Listing(
+        listingId = "44444444-4444-4444-8444-444444444441",
+        lotId = "44444444-4444-4444-8444-444444444442",
+        material = "ewaste",
+        condition = "reusable",
+        weightKg = 8,
+        note = "Old laptop",
+        lat = "17.385044",
+        lon = "78.486671",
+        ownerId = "generator:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        actorName = "Asha",
+        ts = 5_000,
+    )
+
+    private fun chat(listingId: String): MeshContent.Chat = MeshContent.Chat(
+        messageId = "44444444-4444-4444-8444-444444444443",
+        listingId = listingId,
+        senderId = "collector:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        senderName = "Ravi",
+        body = "I can pick this up this evening.",
+        ts = 6_000,
+    )
+
+    @Test
+    fun `listing and per-listing chat relay through multi hop radio and upload once`() {
+        val network = SimNetwork()
+        val ledger = FakeLedger()
+        val (engineA, storeA) = radioNode(network, "A")
+        val (_, storeB) = radioNode(network, "B")
+        val (_, storeC) = radioNode(network, "C", ledger)
+        network.connectRadio("A", "B")
+        network.connectRadio("B", "C")
+        // C also has another path; duplicates must not double upload.
+        network.connectRadio("A", "C")
+
+        val listing = listing()
+        val chat = chat(listing.listingId)
+        storeA.enqueueContent(listing)
+        storeA.enqueueContent(chat)
+        engineA.broadcastPending()
+        network.deliverAll()
+
+        assertEquals(setOf(listing), ledger.listings.values.toSet())
+        assertEquals(setOf(chat), ledger.chats.values.toSet())
+        assertEquals(0, storeA.pendingContentCount())
+        assertEquals(0, storeB.pendingContentCount())
+        assertEquals(0, storeC.pendingContentCount())
+    }
+
+    @Test
+    fun `offline listing relay queues at the next node until internet returns`() {
+        val network = SimNetwork()
+        val ledger = FakeLedger().apply { online = false }
+        val (engineA, storeA) = radioNode(network, "A")
+        val (_, storeB) = radioNode(network, "B")
+        val (engineC, storeC) = radioNode(network, "C", ledger)
+        network.connectRadio("A", "B")
+        network.connectRadio("B", "C")
+
+        val listing = listing()
+        storeA.enqueueContent(listing)
+        engineA.broadcastPending()
+        network.deliverAll()
+
+        assertEquals(0, ledger.listings.size)
+        assertEquals(1, storeC.pendingContentCount())
+        assertEquals(1, storeA.pendingContentCount())
+        assertEquals(1, storeB.pendingContentCount())
+
+        ledger.online = true
+        val result = engineC.pump()
+        assertEquals(1, result.contentUploaded)
+        assertEquals(setOf(listing), ledger.listings.values.toSet())
+        assertEquals(0, storeC.pendingContentCount())
+        assertEquals(0, storeA.pendingContentCount())
+        assertEquals(0, storeB.pendingContentCount())
+    }
+
+    @Test
+    fun `listing and chat travel over sms when no internet is near`() {
+        val network = SimNetwork()
+        val ledger = FakeLedger()
+        val storeA = SimStore()
+        val smsA = SimSmsTransport("A", network, "+910000000002")
+        val engineA = RelayEngine("A", storeA, null, mutableListOf(smsA))
+        network.add("A", engineA, storeA, smsA)
+        network.addSms("A", "+910000000001", smsA)
+
+        val storeB = SimStore()
+        val smsB = SimSmsTransport("B", network, null)
+        val engineB = RelayEngine("B", storeB, ledger, mutableListOf(smsB))
+        network.add("B", engineB, storeB, smsB)
+        network.addSms("B", "+910000000002", smsB)
+
+        val listing = listing()
+        val chat = chat(listing.listingId)
+        storeA.enqueueContent(listing)
+        engineA.broadcastPending()
+        network.deliverAll()
+        assertEquals(setOf(listing), ledger.listings.values.toSet())
+        assertEquals(0, ledger.chats.size) // chat sent before B had the listing
+
+        storeA.enqueueContent(chat)
+        engineA.broadcastPending()
+        network.deliverAll()
+        assertEquals(setOf(chat), ledger.chats.values.toSet())
+        assertEquals(0, storeA.pendingContentCount())
+        assertEquals(0, storeB.pendingContentCount())
+    }
+
+    @Test
+    fun `content feed pull broadcasts listings to peers without internet`() {
+        val network = SimNetwork()
+        val ledger = FakeLedger()
+        val listing = listing()
+        ledger.listings[listing.listingId] = listing
+        val chat = chat(listing.listingId)
+        ledger.chats[chat.messageId] = chat
+        var feedCursor = 0L
+        val feedGateway = object : LedgerGateway by ledger {
+            override fun fetchContent(sinceMs: Long): ContentFeed? {
+                val items = mutableListOf<MeshContent>()
+                items += ledger.listings.values.filter { it.ts > sinceMs }
+                items += ledger.chats.values.filter { it.ts > sinceMs }
+                feedCursor = maxOf(sinceMs, items.maxOfOrNull { it.ts } ?: sinceMs)
+                return ContentFeed(feedCursor, items)
+            }
+        }
+        val (engineA, storeA) = radioNode(network, "A", feedGateway)
+        val (engineB, storeB) = radioNode(network, "B")
+        network.connectRadio("A", "B")
+
+        engineA.pullContentFeed()
+        network.deliverAll()
+
+        assertEquals(2, storeB.pendingContentCount())
+        assertEquals(1, storeB.pendingContent().count { it is MeshContent.Listing })
+        assertEquals(1, storeB.pendingContent().count { it is MeshContent.Chat })
+        assertEquals(0, storeA.pendingContentCount())
+        assertTrue(storeA.hasSeenContent(listing.listingId))
+        // Pulling again is a no-op at the ledger cursor.
+        assertEquals(0, engineA.pullContentFeed())
     }
 }

@@ -1,6 +1,7 @@
 package com.circuloop
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import com.circuloop.databinding.ActivityMainBinding
@@ -27,6 +28,10 @@ class MainActivity : AppCompatActivity() {
         intent?.getStringExtra("ledgerUrl")?.let { url ->
             runCatching { LedgerSettings.setBaseUrl(this, url) }
         }
+        // Codespaces / remote connect links: circuloop://connect?ledger=https://...
+        connectLedgerUrl(intent?.data)?.let { url ->
+            runCatching { LedgerSettings.setBaseUrl(this, url) }
+        }
         binding.ledgerStatus.text = "Ledger: ${LedgerSettings.baseUrl(this)}"
         binding.findLedgerButton.setOnClickListener { autoDetect(announce = true) }
 
@@ -49,6 +54,19 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, MeshActivity::class.java))
         }
         autoDetect(announce = false)
+    }
+
+    private fun connectLedgerUrl(uri: Uri?): String? {
+        if (uri == null || uri.scheme != "circuloop" || uri.host != "connect") {
+            return null
+        }
+        val ledger = uri.getQueryParameter("ledger")
+            ?: uri.getQueryParameter("url")
+            ?: return null
+        val trimmed = ledger.trim()
+        return trimmed.takeIf {
+            it.startsWith("http://") || it.startsWith("https://")
+        }
     }
 
     private fun autoDetect(announce: Boolean) {

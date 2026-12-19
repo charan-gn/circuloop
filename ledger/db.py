@@ -31,6 +31,44 @@ CREATE TABLE IF NOT EXISTS events (
 
 CREATE INDEX IF NOT EXISTS idx_events_batch_seq ON events(batch_id, seq);
 CREATE INDEX IF NOT EXISTS idx_events_batch_prev ON events(batch_id, prev_hash);
+
+CREATE TABLE IF NOT EXISTS listings (
+    listing_id TEXT PRIMARY KEY,
+    lot_id TEXT NOT NULL,
+    material TEXT NOT NULL,
+    condition TEXT NOT NULL,
+    weight_kg INTEGER NOT NULL,
+    note TEXT,
+    lat TEXT,
+    lon TEXT,
+    owner_id TEXT,
+    actor_name TEXT,
+    ts INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS listing_messages (
+    message_id TEXT PRIMARY KEY,
+    listing_id TEXT NOT NULL,
+    sender_id TEXT NOT NULL,
+    sender_name TEXT NOT NULL,
+    body TEXT NOT NULL,
+    ts INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_listings_created ON listings(created_at);
+CREATE INDEX IF NOT EXISTS idx_listing_messages_listing
+    ON listing_messages(listing_id, created_at, message_id);
+CREATE INDEX IF NOT EXISTS idx_listing_messages_created ON listing_messages(created_at);
+"""
+
+LISTING_SELECT = """
+SELECT l.*,
+    (SELECT COUNT(*) FROM listing_messages m WHERE m.listing_id = l.listing_id) AS message_count,
+    (SELECT MAX(m.created_at) FROM listing_messages m WHERE m.listing_id = l.listing_id) AS last_message_at
+FROM listings l
 """
 
 
@@ -185,3 +223,124 @@ class LedgerDb:
         with self.connection() as conn:
             row = conn.execute("SELECT COUNT(*) AS n FROM events").fetchone()
         return int(row["n"])
+
+    def add_listing(self, listing: dict, now: int) -> tuple[bool, dict]:
+        with self.transaction() as conn:
+            existing = conn.execute(
+                "SELECT * FROM listings WHERE listing_id = ?",
+                (listing["listingId"],),
+            ).fetchone()
+            if existing:
+                return False, dict(existing)
+            conn.execute(
+                """
+                INSERT INTO listings
+                    (listing_id, lot_id, material, condition, weight_kg, note,
+                     lat, lon, owner_id, actor_name, ts, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    listing["listingId"],
+                    listing["lotId"],
+                    listing["material"],
+                    listing["condition"],
+                    listing["weightKg"],
+                    listing.get("note"),
+                    listing.get("lat"),
+                    listing.get("lon"),
+                    listing.get("ownerId"),
+                    listing.get("actorName"),
+                    listing["ts"],
+                    now,
+                    now,
+                ),
+            )
+            row = conn.execute(
+                LISTING_SELECT + " WHERE l.listing_id = ?",
+                (listing["listingId"],),
+            ).fetchone()
+            return True, dict(row)
+
+    def get_listing(self, listing_id: str) -> dict | None:
+        with self.connection() as conn:
+            row = conn.execute(
+                LISTING_SELECT + " WHERE l.listing_id = ?",
+                (listing_id,),
+            ).fetchone()
+        return dict(row) if row else None
+
+    def list_listings(self, limit: int = 200) -> list[dict]:
+        with self.connection() as conn:
+            rows = conn.execute(
+                LISTING_SELECT + " ORDER BY l.created_at DESC, l.listing_id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def listings_since(self, since: int, limit: int = 100) -> list[dict]:
+        with self.connection() as conn:
+            rows = conn.execute(
+                LISTING_SELECT
+                + " WHERE l.created_at > ? ORDER BY l.created_at ASC, l.listing_id ASC LIMIT ?",
+                (since, limit),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def add_listing_message(self, listing_id: str, message: dict, now: int) -> tuple[bool, dict]:
+        with self.transaction() as conn:
+            existing = conn.execute(
+                "SELECT * FROM listing_messages WHERE message_id = ?",
+                (message["messageId"],),
+            ).fetchone()
+            if existing:
+                return False, dict(existing)
+            conn.execute(
+                """
+                INSERT INTO listing_messages
+                    (message_id, listing_id, sender_id, sender_name, body, ts, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    message["messageId"],
+                    listing_id,
+                    message["senderId"],
+                    message["senderName"],
+                    message["body"],
+                    message["ts"],
+                    now,
+                ),
+            )
+            conn.execute(
+                "UPDATE listings SET updated_at = MAX(updated_at, ?) WHERE listing_id = ?",
+                (now, listing_id),
+            )
+            row = conn.execute(
+                "SELECT * FROM listing_messages WHERE message_id = ?",
+                (message["messageId"],),
+            ).fetchone()
+            return True, dict(row)
+
+    def listing_messages(self, listing_id: str) -> list[dict]:
+        with self.connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM listing_messages
+                WHERE listing_id = ?
+                ORDER BY created_at ASC, message_id ASC
+                """,
+                (listing_id,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def messages_since(self, since: int, limit: int = 200) -> list[dict]:
+        with self.connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM listing_messages
+                WHERE created_at > ?
+                ORDER BY created_at ASC, message_id ASC
+                LIMIT ?
+                """,
+                (since, limit),
+            ).fetchall()
+        return [dict(row) for row in rows]

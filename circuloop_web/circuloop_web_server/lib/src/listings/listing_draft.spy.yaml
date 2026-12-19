@@ -1,0 +1,12 @@
+class: ListingDraft
+fields:
+  listingId: String?
+  lotId: String?
+  material: String
+  condition: String
+  weightKg: int
+  note: String?
+  lat: String?
+  lon: String?
+  ownerId: String?
+  actorName: String?

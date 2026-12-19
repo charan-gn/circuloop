@@ -99,6 +99,62 @@ class HttpLedgerGateway(context: Context) : LedgerGateway {
         return UploadResult(accepted, rejected, error)
     }
 
+    override fun uploadContent(items: List<MeshContent>): UploadResult {
+        if (items.isEmpty()) return UploadResult(emptyList(), emptyList())
+        val listings = items.filterIsInstance<MeshContent.Listing>().map { it.toLedgerJson() }
+        val chats = items.filterIsInstance<MeshContent.Chat>().map { it.toLedgerJson() }
+        return try {
+            val response = LedgerApi(LedgerSettings.baseUrl(app)).postMeshRelay(listings, chats)
+            val accepted = mutableListOf<String>()
+            val rejected = mutableListOf<String>()
+            response.optJSONArray("acceptedListings")?.let { array ->
+                for (index in 0 until array.length()) {
+                    array.optString(index).takeIf { it.isNotEmpty() }?.let(accepted::add)
+                }
+            }
+            response.optJSONArray("acceptedChats")?.let { array ->
+                for (index in 0 until array.length()) {
+                    array.optString(index).takeIf { it.isNotEmpty() }?.let(accepted::add)
+                }
+            }
+            response.optJSONArray("rejected")?.let { array ->
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    item.optString("id").takeIf { it.isNotEmpty() }?.let(rejected::add)
+                }
+            }
+            UploadResult(accepted, rejected, null)
+        } catch (failure: IOException) {
+            UploadResult(emptyList(), items.map { it.id }, failure.message ?: "network error")
+        } catch (failure: Exception) {
+            UploadResult(emptyList(), items.map { it.id }, failure.message ?: "relay failed")
+        }
+    }
+
+    override fun fetchContent(sinceMs: Long): ContentFeed? {
+        if (!available()) return null
+        return try {
+            val response = LedgerApi(LedgerSettings.baseUrl(app))
+                .fetchMeshFeed(sinceMs.coerceAtLeast(0L))
+            val contents = mutableListOf<MeshContent>()
+            response.optJSONArray("listings")?.let { array ->
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    MeshContent.fromJson(item)?.let(contents::add)
+                }
+            }
+            response.optJSONArray("chats")?.let { array ->
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    MeshContent.fromJson(item)?.let(contents::add)
+                }
+            }
+            ContentFeed(response.optLong("updatedAt", sinceMs), contents)
+        } catch (failure: Exception) {
+            null
+        }
+    }
+
     private fun canAppend(event: Event, head: String): Boolean {
         if (head.isEmpty()) {
             return event.prevHash.isEmpty() &&

@@ -10,12 +10,15 @@ import java.util.UUID
 enum class MeshKind(val code: String) {
     EVENTS("E"),
     ACK("A"),
+    CONTENT("C"),
 }
 
 /**
  * Mesh envelope v2. Keys are short because SMS is a transport. The event hash is
  * omitted and recomputed by the receiver; the signature is carried unchanged.
  * v1 envelopes from T12 still parse so an old build can hand over its queue.
+ * Content envelopes (`k=C`) carry compact listings and per-listing chat items;
+ * ACKs may acknowledge both events (`ack`) and content (`ac`).
  */
 data class MeshEnvelope(
     val kind: MeshKind,
@@ -25,6 +28,8 @@ data class MeshEnvelope(
     val ttl: Int,
     val events: List<Event> = emptyList(),
     val ackedEventIds: List<String> = emptyList(),
+    val contents: List<MeshContent> = emptyList(),
+    val ackedContentIds: List<String> = emptyList(),
 ) {
 
     fun toJson(): JSONObject {
@@ -45,6 +50,16 @@ data class MeshEnvelope(
             ackedEventIds.forEach { array.put(it) }
             json.put("ack", array)
         }
+        if (contents.isNotEmpty()) {
+            val array = JSONArray()
+            contents.forEach { array.put(it.toJson()) }
+            json.put("c", array)
+        }
+        if (ackedContentIds.isNotEmpty()) {
+            val array = JSONArray()
+            ackedContentIds.forEach { array.put(it) }
+            json.put("ac", array)
+        }
         return json
     }
 
@@ -56,6 +71,13 @@ data class MeshEnvelope(
 
     fun onlyEvents(predicate: (Event) -> Boolean): MeshEnvelope =
         copy(events = events.filter(predicate))
+
+    fun onlyContents(predicate: (MeshContent) -> Boolean): MeshEnvelope =
+        copy(contents = contents.filter(predicate))
+
+    fun isEmpty(): Boolean =
+        events.isEmpty() && ackedEventIds.isEmpty() &&
+            contents.isEmpty() && ackedContentIds.isEmpty()
 
     companion object {
         const val VERSION = 2
@@ -79,6 +101,7 @@ data class MeshEnvelope(
             senderId: String,
             eventIds: Collection<String>,
             ttl: Int = DEFAULT_TTL,
+            contentIds: Collection<String> = emptyList(),
         ): MeshEnvelope = MeshEnvelope(
             kind = MeshKind.ACK,
             envelopeId = UUID.randomUUID().toString(),
@@ -86,6 +109,20 @@ data class MeshEnvelope(
             sentAt = System.currentTimeMillis(),
             ttl = ttl,
             ackedEventIds = eventIds.distinct(),
+            ackedContentIds = contentIds.distinct(),
+        )
+
+        fun content(
+            senderId: String,
+            contents: List<MeshContent>,
+            ttl: Int = DEFAULT_TTL,
+        ): MeshEnvelope = MeshEnvelope(
+            kind = MeshKind.CONTENT,
+            envelopeId = UUID.randomUUID().toString(),
+            senderId = senderId,
+            sentAt = System.currentTimeMillis(),
+            ttl = ttl,
+            contents = contents,
         )
 
         fun parse(text: String): MeshEnvelope? =
@@ -101,6 +138,7 @@ data class MeshEnvelope(
             val kind = when (json.optString("k")) {
                 MeshKind.EVENTS.code -> MeshKind.EVENTS
                 MeshKind.ACK.code -> MeshKind.ACK
+                MeshKind.CONTENT.code -> MeshKind.CONTENT
                 else -> return null
             }
             val envelopeId = json.optString("id")
@@ -118,11 +156,37 @@ data class MeshEnvelope(
             val acks = json.optJSONArray("ack")?.let { array ->
                 (0 until array.length()).map { index -> array.getString(index) }
             }.orEmpty()
+            val contents = json.optJSONArray("c")?.let { array ->
+                (0 until array.length()).map { index ->
+                    MeshContent.fromJson(array.getJSONObject(index)) ?: return null
+                }
+            }.orEmpty()
+            val ackedContents = json.optJSONArray("ac")?.let { array ->
+                (0 until array.length()).map { index -> array.getString(index) }
+            }.orEmpty()
 
-            if (events.isEmpty() && acks.isEmpty()) return null
-            if (kind == MeshKind.EVENTS && events.isEmpty()) return null
-            if (kind == MeshKind.ACK && acks.isEmpty()) return null
-            return MeshEnvelope(kind, envelopeId, senderId, sentAt, ttl, events, acks)
+            if (
+                events.isEmpty() && acks.isEmpty() &&
+                contents.isEmpty() && ackedContents.isEmpty()
+            ) {
+                return null
+            }
+            when (kind) {
+                MeshKind.EVENTS -> if (events.isEmpty()) return null
+                MeshKind.ACK -> if (acks.isEmpty() && ackedContents.isEmpty()) return null
+                MeshKind.CONTENT -> if (contents.isEmpty()) return null
+            }
+            return MeshEnvelope(
+                kind = kind,
+                envelopeId = envelopeId,
+                senderId = senderId,
+                sentAt = sentAt,
+                ttl = ttl,
+                events = events,
+                ackedEventIds = acks,
+                contents = contents,
+                ackedContentIds = ackedContents,
+            )
         }
 
         private fun fromV1(json: JSONObject): MeshEnvelope? {

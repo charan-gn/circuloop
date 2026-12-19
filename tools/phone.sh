@@ -61,4 +61,4 @@ done
 echo "Installed $PKG on $device"
 echo "USB ledger: http://127.0.0.1:$PORT (adb reverse active)"
 echo "In the app: tap Auto-detect ledger (or Ledger sync -> Use USB), then Register actors."
-echo "Dashboard:  http://localhost:$PORT/"
+echo "Ledger UI:  http://localhost:${CIRCULOOP_UI_PORT:-8082}/  (run tools/web.sh)"

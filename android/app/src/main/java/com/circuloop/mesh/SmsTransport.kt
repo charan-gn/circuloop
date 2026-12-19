@@ -49,7 +49,7 @@ class SmsTransport(
     override fun send(envelope: MeshEnvelope): Int {
         if (!available()) return 0
         val filtered = SmsPolicy.filter(envelope)
-        if (filtered.events.isEmpty() && filtered.ackedEventIds.isEmpty()) return 0
+        if (filtered.isEmpty()) return 0
 
         val destination = if (envelope.kind == MeshKind.ACK) {
             replyTo ?: SmsSettings.gatewayNumber(context)
@@ -57,12 +57,16 @@ class SmsTransport(
             SmsSettings.gatewayNumber(context)
         } ?: return 0
 
-        val envelopes = if (filtered.kind == MeshKind.EVENTS && filtered.events.size > MAX_EVENTS) {
-            filtered.events.chunked(MAX_EVENTS).map { group ->
-                filtered.copy(envelopeId = UUID.randomUUID().toString(), events = group)
-            }
-        } else {
-            listOf(filtered)
+        val envelopes = when {
+            filtered.kind == MeshKind.EVENTS && filtered.events.size > MAX_EVENTS ->
+                filtered.events.chunked(MAX_EVENTS).map { group ->
+                    filtered.copy(envelopeId = UUID.randomUUID().toString(), events = group)
+                }
+            filtered.kind == MeshKind.CONTENT && filtered.contents.size > MAX_EVENTS ->
+                filtered.contents.chunked(MAX_EVENTS).map { group ->
+                    filtered.copy(envelopeId = UUID.randomUUID().toString(), contents = group)
+                }
+            else -> listOf(filtered)
         }
 
         var sent = 0

@@ -1,17 +1,18 @@
 from __future__ import annotations
 
+import html
 import json
 import os
 import sys
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import Body, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from crypto import (
     MARKET_BATCH,
@@ -31,11 +32,67 @@ from barter import (
     validate_barter_event,
 )
 from prices import router as prices_router
+from listings import (
+    ListingError,
+    create_listing,
+    get_listing,
+    list_listings,
+    list_messages,
+    mesh_feed,
+    post_message,
+    relay_batch,
+)
 from tokens import compute_balances, trades_for_crop, weighted_price
 from validation import ValidationError, validate_actor_registration, validate_event
 
 DEFAULT_DB = Path(__file__).resolve().parent / "circuloop.db"
-WEB_DIR = Path(__file__).resolve().parent / "web"
+UI_PORT = os.environ.get("CIRCULOOP_UI_PORT", "8082")
+
+
+def _link_host(request: Request) -> str:
+    hostname = request.url.hostname or "localhost"
+    return "localhost" if hostname == "testserver" else hostname
+
+
+def _public_ledger_url(request: Request) -> str:
+    configured = os.environ.get("CIRCULOOP_PUBLIC_LEDGER_URL", "").strip()
+    if configured:
+        return configured.rstrip("/")
+    hostname = _link_host(request)
+    port = request.url.port
+    authority = hostname if port in (None, 80, 443) else f"{hostname}:{port}"
+    return f"{request.url.scheme}://{authority}"
+
+
+def _public_api_url(request: Request) -> str:
+    configured = os.environ.get("CIRCULOOP_PUBLIC_API_URL", "").strip()
+    if configured:
+        return configured.rstrip("/")
+    return f"{request.url.scheme}://{_link_host(request)}:8080"
+
+
+def _public_ui_url(request: Request) -> str:
+    configured = (
+        os.environ.get("CIRCULOOP_PUBLIC_UI_URL")
+        or os.environ.get("CIRCULOOP_UI_URL")
+        or ""
+    ).strip()
+    if configured:
+        return configured if configured.endswith("/") else f"{configured}/"
+    return f"{request.url.scheme}://{_link_host(request)}:{UI_PORT}/"
+
+
+def _discovery_manifest(request: Request) -> dict:
+    ledger_url = _public_ledger_url(request)
+    api_url = _public_api_url(request)
+    ui_url = _public_ui_url(request)
+    return {
+        "service": "circuloop",
+        "ledgerUrl": ledger_url,
+        "apiUrl": api_url,
+        "uiUrl": ui_url,
+        "connectUrl": f"circuloop://connect?ledger={quote(ledger_url, safe='')}",
+    }
 
 
 def http_port() -> int:
@@ -241,6 +298,13 @@ def create_app(db_path: str | None = None) -> FastAPI:
     async def api_error_handler(request: Request, exc: ApiError) -> JSONResponse:
         return JSONResponse(status_code=exc.status, content=exc.payload)
 
+    @app.exception_handler(ListingError)
+    async def listing_error_handler(request: Request, exc: ListingError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status,
+            content={"error": exc.code, "detail": exc.detail},
+        )
+
     @app.exception_handler(RequestValidationError)
     async def request_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
         return JSONResponse(
@@ -418,6 +482,44 @@ def create_app(db_path: str | None = None) -> FastAPI:
                 batches.append(summary)
         return {"batches": batches}
 
+    @app.get("/listings")
+    def get_listings() -> dict:
+        return {
+            "listings": list_listings(db),
+            "updatedAt": int(time.time() * 1000),
+        }
+
+    @app.post("/listings", status_code=201)
+    def post_listing(payload: Any = Body(...)) -> dict:
+        return create_listing(db, payload)
+
+    @app.get("/listings/{listing_id}")
+    def get_listing_route(listing_id: str) -> dict:
+        return get_listing(db, listing_id)
+
+    @app.get("/listings/{listing_id}/messages")
+    def get_listing_messages(listing_id: str) -> dict:
+        return {
+            "listingId": listing_id,
+            "messages": list_messages(db, listing_id),
+            "updatedAt": int(time.time() * 1000),
+        }
+
+    @app.post("/listings/{listing_id}/messages", status_code=201)
+    def post_listing_message(listing_id: str, payload: Any = Body(...)) -> dict:
+        return post_message(db, listing_id, payload)
+
+    @app.get("/mesh/feed")
+    def get_mesh_feed(
+        since: int = Query(default=0, ge=0),
+        limit: int = Query(default=100, ge=1, le=500),
+    ) -> dict:
+        return mesh_feed(db, since=since, limit=limit)
+
+    @app.post("/mesh/relay")
+    def post_mesh_relay(payload: Any = Body(...)) -> dict:
+        return relay_batch(db, payload)
+
     @app.get("/stats")
     def stats(limit: int = Query(default=20, ge=1, le=100)) -> dict:
         batches = []
@@ -443,12 +545,35 @@ def create_app(db_path: str | None = None) -> FastAPI:
             "updatedAt": int(time.time() * 1000),
         }
 
+    @app.get("/discover")
+    def discover(request: Request) -> dict:
+        return _discovery_manifest(request)
+
+    @app.get("/connect", include_in_schema=False)
+    def connect(request: Request) -> HTMLResponse:
+        manifest = _discovery_manifest(request)
+        connect_url = html.escape(manifest["connectUrl"], quote=True)
+        ledger_url = html.escape(manifest["ledgerUrl"], quote=True)
+        ui_url = html.escape(manifest["uiUrl"], quote=True)
+        return HTMLResponse(
+            "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+            "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+            "<title>Connect CircuLoop</title></head><body>"
+            "<h1>Connect CircuLoop</h1>"
+            f"<p><a href=\"{connect_url}\">Open the CircuLoop Android app</a></p>"
+            f"<p>Ledger: <a href=\"{ledger_url}/health\">{ledger_url}</a></p>"
+            f"<p>Web UI: <a href=\"{ui_url}\">{ui_url}</a></p>"
+            "<p>Android devices on the same LAN can also use UDP 8100 discovery. "
+            "In GitHub Codespaces, open this page on the phone and tap the app link once; "
+            "the app saves the URL and reconnects automatically on launch.</p>"
+            "</body></html>"
+        )
+
     @app.get("/", include_in_schema=False)
     @app.get("/dashboard", include_in_schema=False)
-    def dashboard() -> FileResponse:
-        return FileResponse(WEB_DIR / "index.html")
+    def dashboard(request: Request) -> RedirectResponse:
+        return RedirectResponse(_public_ui_url(request), status_code=307)
 
-    app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
     app.include_router(prices_router)
     return app
 

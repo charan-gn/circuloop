@@ -38,9 +38,16 @@ class DiscoveryResponder:
         http_port: int,
         port: int = DEFAULT_PORT,
         host_ip: str | None = None,
+        base_url: str | None = None,
     ) -> None:
         self.host_ip = host_ip or lan_ip()
-        self.base_url = f"http://{self.host_ip}:{http_port}"
+        advertised = (
+            base_url
+            or os.environ.get("CIRCULOOP_PUBLIC_LEDGER_URL", "").strip()
+        )
+        self.base_url = (
+            advertised.rstrip("/") or f"http://{self.host_ip}:{http_port}"
+        )
         self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self._socket.bind(("", port))

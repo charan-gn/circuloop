@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the CircuLoop ledger and dashboard on this laptop.
+# Run the CircuLoop ledger on this laptop (the UI is served by tools/web.sh).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -29,7 +29,7 @@ echo "  local:     http://localhost:$PORT"
 if [[ -n "$lan" ]]; then
   echo "  LAN:       http://$lan:$PORT  (phone on Wi-Fi)"
 fi
-echo "  dashboard: http://localhost:$PORT/"
+echo "  Flutter UI: http://localhost:${CIRCULOOP_UI_PORT:-8082}/  (run tools/web.sh)"
 echo "  discovery: udp 8100 (phones auto-detect on Wi-Fi)"
 echo "  USB phone: adb reverse tcp:$PORT tcp:$PORT, host http://127.0.0.1:$PORT"
 echo

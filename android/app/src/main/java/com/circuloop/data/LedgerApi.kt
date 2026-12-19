@@ -1,6 +1,7 @@
 package com.circuloop.data
 
 import com.circuloop.core.Event
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -41,6 +42,19 @@ class LedgerApi(private val baseUrl: String) {
         val json = request("POST", "/events", event.toJsonObject())
             ?: throw LedgerException(500, "empty_response", "ledger returned no body", null)
         return json.getString("head")
+    }
+
+    /** Uploads compact listings/chats expanded to ledger field names. */
+    fun postMeshRelay(listings: List<JSONObject>, chats: List<JSONObject>): JSONObject {
+        val body = JSONObject()
+            .put("listings", JSONArray().apply { listings.forEach { put(it) } })
+            .put("chats", JSONArray().apply { chats.forEach { put(it) } })
+        return request("POST", "/mesh/relay", body) ?: JSONObject()
+    }
+
+    fun fetchMeshFeed(since: Long, limit: Int = 200): JSONObject {
+        val url = "/mesh/feed?since=${since.coerceAtLeast(0L)}&limit=$limit"
+        return request("GET", url, null) ?: JSONObject()
     }
 
     private fun request(

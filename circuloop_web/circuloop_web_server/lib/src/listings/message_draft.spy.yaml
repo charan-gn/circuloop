@@ -1,0 +1,6 @@
+class: MessageDraft
+fields:
+  messageId: String?
+  senderId: String
+  senderName: String?
+  body: String

@@ -16,19 +16,16 @@ def client(tmp_path):
         yield test_client
 
 
-def test_dashboard_and_static_assets_are_served(client):
-    response = client.get("/")
-    assert response.status_code == 200
-    assert "CircuLoop Ledger" in response.text
-    assert client.get("/dashboard").status_code == 200
+def test_root_redirects_to_serverpod_flutter_ui(client):
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == "http://localhost:8082/"
 
-    stylesheet = client.get("/static/style.css")
-    assert stylesheet.status_code == 200
-    assert "text/css" in stylesheet.headers["content-type"]
+    dashboard = client.get("/dashboard", follow_redirects=False)
+    assert dashboard.status_code == 307
+    assert dashboard.headers["location"] == "http://localhost:8082/"
 
-    script = client.get("/static/app.js")
-    assert script.status_code == 200
-    assert "javascript" in script.headers["content-type"]
+    assert client.get("/static/app.js").status_code == 404
 
 
 def test_stats_and_recent_events(client):

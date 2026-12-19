@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# One command: start the ledger + dashboard, then install and wire a USB phone.
+# One command: start the ledger, then install and wire a USB phone.
+# Run tools/web.sh for the Flutter listing/chat UI served by Serverpod.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -30,4 +31,5 @@ fi
 
 echo
 echo "Ledger running at http://localhost:$PORT/ (Ctrl-C stops it)"
+echo "Start the Flutter UI with tools/web.sh (http://localhost:${CIRCULOOP_UI_PORT:-8082}/)"
 wait "$ledger_pid"

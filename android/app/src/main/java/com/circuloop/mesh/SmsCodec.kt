@@ -110,11 +110,22 @@ class SmsReassembler(
 }
 
 object SmsPolicy {
-    val IMPORTANT_TYPES = setOf("REGISTER", "TRANSFER", "TAMPER", "DELIVER")
+    // Contracts v1: small essential events only. GPS never goes over SMS.
+    val IMPORTANT_TYPES = setOf(
+        "REGISTER",
+        "TRANSFER",
+        "TAMPER",
+        "DELIVER",
+        "LISTING",
+        "PICKUP_REQUEST",
+        "PICKUP_ACCEPT",
+    )
 
     fun important(events: List<Event>): List<Event> = events.filter { it.type in IMPORTANT_TYPES }
 
-    fun filter(envelope: MeshEnvelope): MeshEnvelope =
-        if (envelope.kind == MeshKind.EVENTS) envelope.onlyEvents { it.type in IMPORTANT_TYPES }
-        else envelope
+    fun filter(envelope: MeshEnvelope): MeshEnvelope = when (envelope.kind) {
+        MeshKind.EVENTS -> envelope.onlyEvents { it.type in IMPORTANT_TYPES }
+        MeshKind.CONTENT -> envelope
+        MeshKind.ACK -> envelope
+    }
 }

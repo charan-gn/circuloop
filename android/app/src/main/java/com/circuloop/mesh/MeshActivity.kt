@@ -16,7 +16,6 @@ class MeshActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMeshBinding
     private lateinit var runtime: MeshRuntime
-    private lateinit var nearby: NearbyMeshTransport
     private var running = false
 
     private val permissionLauncher = registerForActivityResult(
@@ -33,7 +32,6 @@ class MeshActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         runtime = MeshRuntime.get(this)
-        nearby = NearbyMeshTransport(this, runtime.selfId)
         runtime.logSink = { line -> ui { log(line) } }
 
         binding.senderId.text = runtime.selfId
@@ -51,7 +49,7 @@ class MeshActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        if (running) runtime.unregister(nearby)
+        if (running) runtime.stopNearby()
         runtime.logSink = null
         super.onDestroy()
     }
@@ -65,8 +63,8 @@ class MeshActivity : AppCompatActivity() {
 
     private fun startMesh() {
         if (running) return
-        runtime.register(nearby)
         running = true
+        runtime.startNearby()
         binding.startButton.isEnabled = false
         binding.stopButton.isEnabled = true
         binding.status.text = "Mesh running as ${runtime.selfId}"
@@ -74,13 +72,19 @@ class MeshActivity : AppCompatActivity() {
         updateTransports()
         Thread {
             val result = runtime.pump()
-            ui { log("startup sync: ${result.uploaded} uploaded, ${result.pending} pending") }
+            val shared = runtime.pullContentFeed()
+            ui {
+                log(
+                    "startup sync: ${result.uploaded} uploaded, ${result.pending} pending, " +
+                        "$shared content link(s) shared"
+                )
+            }
         }.start()
     }
 
     private fun stopMesh() {
         if (!running) return
-        runtime.unregister(nearby)
+        runtime.stopNearby()
         running = false
         binding.startButton.isEnabled = true
         binding.stopButton.isEnabled = false
@@ -113,9 +117,11 @@ class MeshActivity : AppCompatActivity() {
         binding.syncButton.isEnabled = false
         Thread {
             val result = runtime.pump()
+            val shared = runtime.pullContentFeed()
             ui {
                 log(
-                    "Sync: ${result.uploaded} uploaded, ${result.pending} pending" +
+                    "Sync: ${result.uploaded} uploaded, ${result.contentUploaded} content uploaded, " +
+                        "${result.pending} pending, $shared content link(s) shared" +
                         (result.error?.let { " · $it" } ?: "")
                 )
                 binding.syncButton.isEnabled = true
@@ -126,14 +132,22 @@ class MeshActivity : AppCompatActivity() {
 
     private fun copyPending() {
         val pending = runtime.pending()
-        if (pending.isEmpty()) {
+        val pendingContent = runtime.pendingContent()
+        if (pending.isEmpty() && pendingContent.isEmpty()) {
             log("No queued events to copy")
             return
         }
-        val text = MeshEnvelope.events(runtime.selfId, pending).encode()
+        val text = if (pending.isNotEmpty()) {
+            MeshEnvelope.events(runtime.selfId, pending).encode()
+        } else {
+            MeshEnvelope.content(runtime.selfId, pendingContent).encode()
+        }
         val clipboard = getSystemService(ClipboardManager::class.java)
         clipboard.setPrimaryClip(ClipData.newPlainText("CircuLoop envelope", text))
-        log("Copied envelope with ${pending.size} event(s)")
+        log(
+            "Copied envelope with ${pending.size} event(s), " +
+                "${pendingContent.size} listing/chat item(s)"
+        )
     }
 
     private fun relayPasted() {
@@ -143,7 +157,10 @@ class MeshActivity : AppCompatActivity() {
             return
         }
         val result = runtime.onEnvelope(envelope, "paste")
-        log("Pasted: ${result.freshEvents} new, ${result.uploaded} uploaded")
+        log(
+            "Pasted: ${result.freshEvents} event(s), ${result.freshContent} content(s) new, " +
+                "${result.uploaded} uploaded"
+        )
         binding.envelopeInput.text?.clear()
         refreshPending()
     }
@@ -155,15 +172,18 @@ class MeshActivity : AppCompatActivity() {
         ) == PackageManager.PERMISSION_GRANTED &&
             SmsSettings.gatewayNumber(this) != null
         binding.transports.text =
-            "nearby ${if (running) "on" else "off"} · sms ${if (smsReady) "ready" else "off"} · " +
+            "nearby ${if (running && runtime.nearbyRunning()) "on" else "off"} · " +
+                "sms ${if (smsReady) "ready" else "off"} · " +
                 "internet ${if (runtime.ledgerReachable()) "on" else "off"}"
     }
 
     private fun refreshPending() {
         binding.status.post {
-            binding.status.text = "${runtime.pendingCount()} event(s) pending"
+            val events = runtime.pendingCount()
+            val content = runtime.pendingContentCount()
+            binding.status.text = "$events event(s), $content listing/chat item(s) pending"
             binding.status.setTextColor(
-                getColor(if (runtime.pendingCount() == 0) R.color.status_ok else R.color.status_neutral)
+                getColor(if (events + content == 0) R.color.status_ok else R.color.status_neutral)
             )
         }
     }

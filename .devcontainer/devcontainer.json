@@ -1,0 +1,19 @@
+{
+  "name": "CircuLoop",
+  "forwardPorts": [8000, 8080, 8082],
+  "portsAttributes": {
+    "8000": {
+      "label": "CircuLoop Ledger",
+      "onAutoForward": "silent"
+    },
+    "8080": {
+      "label": "Serverpod API",
+      "onAutoForward": "silent"
+    },
+    "8082": {
+      "label": "CircuLoop Flutter UI",
+      "onAutoForward": "notify"
+    }
+  },
+  "postStartCommand": "bash tools/codespaces.sh --detach"
+}

@@ -28,6 +28,15 @@ interface RelayStore {
     fun pending(): List<Event>
     fun markSynced(eventIds: Collection<String>)
     fun pendingCount(): Int
+
+    // Listings and chat use the same durable relay queue. Default no-ops keep
+    // older stores (and the event-only simulator) source compatible.
+    fun hasSeenContent(contentId: String): Boolean = false
+    fun markContentSeen(contentIds: Collection<String>) {}
+    fun enqueueContent(content: MeshContent): Boolean = false
+    fun pendingContent(): List<MeshContent> = emptyList()
+    fun markContentSynced(contentIds: Collection<String>) {}
+    fun pendingContentCount(): Int = pendingContent().size
 }
 
 data class ReceiveResult(
@@ -35,14 +44,30 @@ data class ReceiveResult(
     val duplicates: Int,
     val forwarded: Boolean,
     val uploaded: Int,
+    val freshContent: Int = 0,
 )
 
-data class PumpResult(val uploaded: Int, val pending: Int, val error: String? = null)
+data class PumpResult(
+    val uploaded: Int,
+    val pending: Int,
+    val error: String? = null,
+    val contentUploaded: Int = 0,
+)
 
 interface LedgerGateway {
     fun available(): Boolean
     fun upload(events: List<Event>): UploadResult
+
+    fun uploadContent(items: List<MeshContent>): UploadResult =
+        UploadResult(emptyList(), emptyList(), null)
+
+    fun fetchContent(sinceMs: Long): ContentFeed? = null
 }
+
+data class ContentFeed(
+    val updatedAt: Long,
+    val contents: List<MeshContent>,
+)
 
 data class UploadResult(
     val accepted: List<String>,

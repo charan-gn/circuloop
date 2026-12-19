@@ -28,6 +28,9 @@ class MeshRuntime private constructor(context: Context) {
     private val engine = RelayEngine(selfId, store, ledger, mutableListOf(sms)) { line -> log(line) }
 
     @Volatile
+    private var nearby: NearbyMeshTransport? = null
+
+    @Volatile
     var logSink: ((String) -> Unit)? = null
 
     init {
@@ -36,7 +39,10 @@ class MeshRuntime private constructor(context: Context) {
             app.getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(
                 object : ConnectivityManager.NetworkCallback() {
                     override fun onAvailable(network: Network) {
-                        Thread { pump() }.start()
+                        Thread {
+                            pullContentFeed()
+                            pump()
+                        }.start()
                     }
                 }
             )
@@ -49,15 +55,21 @@ class MeshRuntime private constructor(context: Context) {
         replyTo: String? = null,
     ): ReceiveResult {
         if (replyTo != null) sms.replyTo = replyTo
-        val result = engine.receive(envelope)
+        val result = engine.receive(
+            envelope,
+            viaTransportId = viaId.takeIf { it != "paste" && it != "manual" },
+        )
         log(
-            "$viaId: ${result.freshEvents} new, ${result.duplicates} dup, " +
-                "${result.uploaded} uploaded"
+            "$viaId: ${result.freshEvents} event(s), ${result.freshContent} content(s) new, " +
+                "${result.duplicates} dup, ${result.uploaded} uploaded"
         )
         return result
     }
 
     fun pump(): PumpResult = engine.pump()
+
+    /** Pulls listings/chats from the ledger and rebroadcasts them over the mesh. */
+    fun pullContentFeed(): Int = engine.pullContentFeed()
 
     fun ledgerReachable(): Boolean = ledger.available()
 
@@ -66,6 +78,28 @@ class MeshRuntime private constructor(context: Context) {
     fun pending(): List<Event> = store.pending()
 
     fun pendingCount(): Int = store.pendingCount()
+
+    fun pendingContent(): List<MeshContent> = store.pendingContent()
+
+    fun pendingContentCount(): Int = store.pendingContentCount()
+
+    /** Starts the Nearby (Bluetooth/Wi-Fi Direct) transport for this process. */
+    @Synchronized
+    fun startNearby(): Boolean {
+        if (nearby != null) return true
+        val transport = NearbyMeshTransport(app, selfId)
+        nearby = transport
+        register(transport)
+        return transport.available()
+    }
+
+    @Synchronized
+    fun stopNearby() {
+        nearby?.let { unregister(it) }
+        nearby = null
+    }
+
+    fun nearbyRunning(): Boolean = nearby?.available() == true
 
     fun register(transport: Transport) {
         engine.addTransport(transport)
