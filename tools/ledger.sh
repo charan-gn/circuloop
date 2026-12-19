@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the AgriChain ledger and dashboard on this laptop.
+# Run the CircuLoop ledger and dashboard on this laptop.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -24,7 +24,7 @@ lan="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if 
 if [[ -z "$lan" ]]; then
   lan="$( (hostname -I 2>/dev/null || true) | awk '{print $1}' )"
 fi
-echo "AgriChain ledger"
+echo "CircuLoop ledger"
 echo "  local:     http://localhost:$PORT"
 if [[ -n "$lan" ]]; then
   echo "  LAN:       http://$lan:$PORT  (phone on Wi-Fi)"
@@ -34,5 +34,5 @@ echo "  discovery: udp 8100 (phones auto-detect on Wi-Fi)"
 echo "  USB phone: adb reverse tcp:$PORT tcp:$PORT, host http://127.0.0.1:$PORT"
 echo
 
-export AGRICHAIN_HTTP_PORT="$PORT"
+export CIRCULOOP_HTTP_PORT="$PORT"
 exec "${RUN[@]}" app:app --host 0.0.0.0 --port "$PORT" "$@"

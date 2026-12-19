@@ -65,7 +65,7 @@
             android:layout_marginTop="8dp"
             android:textAppearance="?attr/textAppearanceBodySmall" />
 
-        <com.agrichain.prices.PriceChartView
+        <com.circuloop.prices.PriceChartView
             android:id="@+id/priceChart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -34,12 +34,12 @@ from prices import router as prices_router
 from tokens import compute_balances, trades_for_crop, weighted_price
 from validation import ValidationError, validate_actor_registration, validate_event
 
-DEFAULT_DB = Path(__file__).resolve().parent / "ledger.db"
+DEFAULT_DB = Path(__file__).resolve().parent / "circuloop.db"
 WEB_DIR = Path(__file__).resolve().parent / "web"
 
 
 def http_port() -> int:
-    configured = os.environ.get("AGRICHAIN_HTTP_PORT") or os.environ.get("PORT")
+    configured = os.environ.get("CIRCULOOP_HTTP_PORT") or os.environ.get("PORT")
     if configured:
         return int(configured)
     args = sys.argv
@@ -221,8 +221,8 @@ def build_summary(db: LedgerDb, rows: list[dict], include_events: bool) -> dict:
 
 
 def create_app(db_path: str | None = None) -> FastAPI:
-    app = FastAPI(title="AgriChain Ledger", version="0.1")
-    db = LedgerDb(db_path or os.environ.get("LEDGER_DB", str(DEFAULT_DB)))
+    app = FastAPI(title="CircuLoop Ledger", version="0.1")
+    db = LedgerDb(db_path or os.environ.get("CIRCULOOP_DB", str(DEFAULT_DB)))
     app.state.db = db
 
     if db_path is None:

@@ -19,7 +19,7 @@ def client(tmp_path):
 def test_dashboard_and_static_assets_are_served(client):
     response = client.get("/")
     assert response.status_code == 200
-    assert "AgriChain Ledger" in response.text
+    assert "CircuLoop Ledger" in response.text
     assert client.get("/dashboard").status_code == 200
 
     stylesheet = client.get("/static/style.css")

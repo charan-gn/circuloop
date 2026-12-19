@@ -4,7 +4,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ADB="${ADB:-adb}"
-PKG="com.agrichain"
+PKG="com.circuloop"
 PORT="${PORT:-8000}"
 APK="$ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
 SKIP_BUILD=0

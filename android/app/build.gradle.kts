@@ -4,15 +4,15 @@ plugins {
 }
 
 android {
-    namespace = "com.agrichain"
+    namespace = "com.circuloop"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.agrichain"
+        applicationId = "com.circuloop"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 1
+        versionName = "0.1"
     }
 
     buildTypes {

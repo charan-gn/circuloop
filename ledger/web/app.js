@@ -217,8 +217,8 @@ function renderDetail(batch) {
 
     <div class="qr-line">
       <span class="muted">QR payload</span>
-      <code>agri://batch/${esc(batch.batchId)}</code>
-      <button class="button ghost" type="button" data-copy="agri://batch/${esc(batch.batchId)}">Copy</button>
+      <code>circuloop://lot/${esc(batch.batchId)}</code>
+      <button class="button ghost" type="button" data-copy="circuloop://lot/${esc(batch.batchId)}">Copy</button>
     </div>
 
     <h3>Balances</h3>
