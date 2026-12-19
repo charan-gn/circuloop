@@ -248,7 +248,7 @@ class LedgerProjectionService {
         'msgId': ctx.msgId,
         'eventType': eventType,
         'lotId': lotId,
-        if (relatedLotId != null) 'relatedLotId': relatedLotId,
+        'relatedLotId': ?relatedLotId,
         'actorId': ctx.actorId,
         'grams': grams,
         'entityId': outcome.entityId,

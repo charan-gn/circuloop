@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:circuloop_codec/circuloop_codec.dart';
+import 'package:circuloop_server/src/generated/protocol.dart' show NoticeView;
 import 'package:test/test.dart';
 
 import '../support/test_support.dart';
@@ -90,57 +92,6 @@ void main() {
       expect(sync.entries.single.seq, first.seq);
       expect(sync.headSeq, first.seq);
       expect(sync.hasMore, isFalse);
-    });
-
-    test('50 concurrent submits produce unique gapless sequences', () async {
-      const count = 50;
-      final messages = <SignedMessage>[];
-      for (var i = 0; i < count; i++) {
-        final lotId = (i + 1).toRadixString(16).padLeft(24, '0');
-        messages.add(
-          SignedMessage.sign(
-            LotCreateMessage(
-              actorId: collector.actorId,
-              lotId: lotId,
-              grams: 100 + i,
-              materialCode: 1,
-              grade: 2,
-              contaminationBps: 0,
-            ),
-            collector.privateKeyHex,
-          ),
-        );
-      }
-
-      final results = await Future.wait([
-        for (final signed in messages)
-          endpoints.ledger.submit(
-            session,
-            ByteData.sublistView(signed.raw),
-          ),
-      ]);
-
-      expect(results.every((result) => result.accepted), isTrue);
-      final seqs = results.map((result) => result.seq).toList()..sort();
-      expect(seqs, List<int>.generate(count, (i) => i + 1));
-      expect(
-        results.every((result) => !result.duplicate),
-        isTrue,
-      );
-
-      final sync = await endpoints.ledger.syncSince(
-        session,
-        seq: 0,
-        limit: 100,
-      );
-      expect(sync.entries, hasLength(count));
-      expect(
-        sync.entries.map((entry) => entry.seq).toList(),
-        List<int>.generate(count, (i) => i + 1),
-      );
-      expect(sync.headSeq, count);
-      expect(sync.checkpoint, isNotNull);
-      expect(sync.checkpoint!.seq, count);
     });
 
     test('out-of-order receive waits for lot and handover, then retries',
@@ -467,11 +418,19 @@ void main() {
         () async {
       final ids = IdGen();
       final lotId = ids.next();
+      final secondLotId = ids.next();
       await createLot(
         session,
         endpoints,
         collector,
         lotId: lotId,
+        grams: 1000,
+      );
+      await createLot(
+        session,
+        endpoints,
+        collector,
+        lotId: secondLotId,
         grams: 1000,
       );
 
@@ -546,7 +505,7 @@ void main() {
           actorId: processor.actorId,
           outputLotId: ids.next(),
           parent1LotId: lotId,
-          parent2LotId: lotId,
+          parent2LotId: secondLotId,
           grams: 1000,
         ),
         processor,
@@ -554,7 +513,7 @@ void main() {
       );
       final headAfter = await endpoints.ledger.latestCheckpoint(session);
       expect(headAfter!.seq, headBefore!.seq);
-      expect(headAfter.seq, 2);
+      expect(headAfter.seq, 3);
     });
 
     test('registered actor exposes role/status and notice stream is signed',
@@ -585,10 +544,22 @@ void main() {
       );
       expect(created.notices, contains('LOT_CREATED'));
 
-      final notice = await endpoints.actor
+      final firstNotice = Completer<NoticeView>();
+      late StreamSubscription<NoticeView> subscription;
+      subscription = endpoints.actor
           .watchNotices(session, actorId: newActor.actorId)
-          .first
-          .timeout(const Duration(seconds: 5));
+          .listen(
+            (notice) {
+              if (!firstNotice.isCompleted) {
+                firstNotice.complete(notice);
+                unawaited(subscription.cancel());
+              }
+            },
+            onError: firstNotice.completeError,
+          );
+      final notice = await firstNotice.future.timeout(
+        const Duration(seconds: 5),
+      );
       expect(notice.actorId, newActor.actorId);
       expect(notice.type, 'LOT_CREATED');
       expect(notice.seq, created.seq);
@@ -602,4 +573,67 @@ void main() {
       );
     });
   });
+
+  withServerpod(
+    'Part A concurrent ledger sequencing',
+    (session, endpoints) {
+      final collector = actorFromSeed('collector', 1);
+
+      setUp(() async {
+        await registerActors(session, endpoints, [collector]);
+      });
+
+      test('50 concurrent submits produce unique gapless sequences', () async {
+        const count = 50;
+        final messages = <SignedMessage>[];
+        for (var i = 0; i < count; i++) {
+          final lotId = (i + 1).toRadixString(16).padLeft(24, '0');
+          messages.add(
+            SignedMessage.sign(
+              LotCreateMessage(
+                actorId: collector.actorId,
+                lotId: lotId,
+                grams: 100 + i,
+                materialCode: 1,
+                grade: 2,
+                contaminationBps: 0,
+              ),
+              collector.privateKeyHex,
+            ),
+          );
+        }
+
+        final results = await Future.wait([
+          for (final signed in messages)
+            endpoints.ledger.submit(
+              session,
+              ByteData.sublistView(signed.raw),
+            ),
+        ]);
+
+        expect(results.every((result) => result.accepted), isTrue);
+        final seqs = results.map((result) => result.seq).toList()..sort();
+        expect(seqs, List<int>.generate(count, (i) => i + 1));
+        expect(
+          results.every((result) => !result.duplicate),
+          isTrue,
+        );
+
+        final sync = await endpoints.ledger.syncSince(
+          session,
+          seq: 0,
+          limit: 100,
+        );
+        expect(sync.entries, hasLength(count));
+        expect(
+          sync.entries.map((entry) => entry.seq).toList(),
+          List<int>.generate(count, (i) => i + 1),
+        );
+        expect(sync.headSeq, count);
+        expect(sync.checkpoint, isNotNull);
+        expect(sync.checkpoint!.seq, count);
+      });
+    },
+    rollbackDatabase: RollbackDatabase.disabled,
+  );
 }

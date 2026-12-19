@@ -315,6 +315,24 @@
       ]
     },
     {
+      "name": "analyzer",
+      "version": "14.5.0",
+      "dependencies": [
+        "_fe_analyzer_shared",
+        "collection",
+        "convert",
+        "crypto",
+        "glob",
+        "meta",
+        "package_config",
+        "path",
+        "pub_semver",
+        "source_span",
+        "watcher",
+        "yaml"
+      ]
+    },
+    {
       "name": "matcher",
       "version": "0.12.20",
       "dependencies": [
@@ -528,6 +546,11 @@
       "dependencies": []
     },
     {
+      "name": "web",
+      "version": "1.1.1",
+      "dependencies": []
+    },
+    {
       "name": "convert",
       "version": "3.1.2",
       "dependencies": [
@@ -576,6 +599,15 @@
       ]
     },
     {
+      "name": "frontend_server_client",
+      "version": "4.1.0",
+      "dependencies": [
+        "async",
+        "package_config",
+        "path"
+      ]
+    },
+    {
       "name": "source_maps",
       "version": "0.10.14",
       "dependencies": [
@@ -614,6 +646,21 @@
       "dependencies": [
         "ffi",
         "meta",
+        "path"
+      ]
+    },
+    {
+      "name": "_fe_analyzer_shared",
+      "version": "109.0.0",
+      "dependencies": [
+        "meta"
+      ]
+    },
+    {
+      "name": "watcher",
+      "version": "1.2.1",
+      "dependencies": [
+        "async",
         "path"
       ]
     },
@@ -884,53 +931,6 @@
     {
       "name": "platform",
       "version": "3.2.0",
-      "dependencies": [
-        "meta"
-      ]
-    },
-    {
-      "name": "web",
-      "version": "1.1.1",
-      "dependencies": []
-    },
-    {
-      "name": "frontend_server_client",
-      "version": "4.1.0",
-      "dependencies": [
-        "async",
-        "package_config",
-        "path"
-      ]
-    },
-    {
-      "name": "analyzer",
-      "version": "14.5.0",
-      "dependencies": [
-        "_fe_analyzer_shared",
-        "collection",
-        "convert",
-        "crypto",
-        "glob",
-        "meta",
-        "package_config",
-        "path",
-        "pub_semver",
-        "source_span",
-        "watcher",
-        "yaml"
-      ]
-    },
-    {
-      "name": "watcher",
-      "version": "1.2.1",
-      "dependencies": [
-        "async",
-        "path"
-      ]
-    },
-    {
-      "name": "_fe_analyzer_shared",
-      "version": "109.0.0",
       "dependencies": [
         "meta"
       ]
