@@ -36,6 +36,7 @@ dependencies:
   uuid: ^4.7.0
   http: ^1.2.2
   shared_preferences: ^2.5.6
+  web: ^1.1.1
 
 dev_dependencies:
   # Used for agents to drive the app through the Dart MCP

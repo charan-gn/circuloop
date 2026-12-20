@@ -74,6 +74,12 @@ class LedgerClient {
   }
 
   Future<ListingView> createListing(ListingDraft draft) async {
+    final payload = _listingDraftPayload(draft);
+    final body = await _requestJson('POST', '/listings', body: payload);
+    return _listingView(body);
+  }
+
+  Map<String, dynamic> _listingDraftPayload(ListingDraft draft) {
     final payload = <String, dynamic>{
       'material': draft.material,
       'condition': draft.condition,
@@ -90,9 +96,8 @@ class LedgerClient {
     addIfPresent('lon', draft.lon);
     addIfPresent('ownerId', draft.ownerId);
     addIfPresent('actorName', draft.actorName);
-
-    final body = await _requestJson('POST', '/listings', body: payload);
-    return _listingView(body);
+    addIfPresent('ts', draft.ts);
+    return payload;
   }
 
   Future<List<ChatMessageView>> listMessages(String listingId) async {
@@ -139,12 +144,92 @@ class LedgerClient {
     return _chatMessageView(body);
   }
 
+  Future<MeshFeedView> fetchMeshFeed({int since = 0, int limit = 100}) async {
+    final body = await _requestJson(
+      'GET',
+      '/mesh/feed',
+      queryParameters: {'since': '$since', 'limit': '$limit'},
+    );
+    final rawListings = body['listings'];
+    final rawChats = body['chats'];
+    if (rawListings is! List || rawChats is! List) {
+      throw ApiException(
+        code: 'bad_ledger_response',
+        message: 'Ledger returned an unexpected mesh feed response.',
+      );
+    }
+    return MeshFeedView(
+      updatedAt: _requiredInt(body, 'updatedAt'),
+      serverTime: _requiredInt(body, 'serverTime'),
+      listings: rawListings
+          .map((item) => _listingView(_requiredMap(item, 'listing')))
+          .toList(growable: false),
+      chats: rawChats
+          .map((item) => _chatMessageView(_requiredMap(item, 'chat')))
+          .toList(growable: false),
+    );
+  }
+
+  Future<MeshRelayResult> relayMesh(MeshRelayRequest request) async {
+    final payload = <String, dynamic>{
+      'listings': [
+        for (final listing in request.listings) _listingDraftPayload(listing),
+      ],
+      'chats': [for (final chat in request.chats) _meshChatPayload(chat)],
+    };
+    final body = await _requestJson('POST', '/mesh/relay', body: payload);
+    final rawRejected = body['rejected'];
+    if (rawRejected is! List) {
+      throw ApiException(
+        code: 'bad_ledger_response',
+        message: 'Ledger returned an unexpected mesh relay response.',
+      );
+    }
+    final rejected = rawRejected.map((item) {
+      final map = _requiredMap(item, 'rejected');
+      final rawId = map['id'];
+      return MeshRelayRejection(
+        id: rawId == null ? null : '$rawId',
+        kind: _requiredString(map, 'kind'),
+        error: _requiredString(map, 'error'),
+        detail: _requiredString(map, 'detail'),
+      );
+    }).toList(growable: false);
+    return MeshRelayResult(
+      accepted: _requiredStringList(body, 'accepted'),
+      acceptedListings: _requiredStringList(body, 'acceptedListings'),
+      acceptedChats: _requiredStringList(body, 'acceptedChats'),
+      rejected: rejected,
+      updatedAt: _requiredInt(body, 'updatedAt'),
+    );
+  }
+
+  Map<String, dynamic> _meshChatPayload(MeshChatDraft chat) {
+    final payload = <String, dynamic>{
+      'listingId': chat.listingId,
+      'body': chat.body,
+    };
+    void addIfPresent(String key, Object? value) {
+      if (value != null) payload[key] = value;
+    }
+
+    addIfPresent('messageId', chat.messageId);
+    addIfPresent('senderId', chat.senderId);
+    addIfPresent('senderName', chat.senderName);
+    addIfPresent('ts', chat.ts);
+    return payload;
+  }
+
   Future<Map<String, dynamic>> _requestJson(
     String method,
     String path, {
     Map<String, dynamic>? body,
+    Map<String, String>? queryParameters,
   }) async {
-    final uri = _endpoint(path);
+    final base = _endpoint(path);
+    final uri = queryParameters == null || queryParameters.isEmpty
+        ? base
+        : base.replace(queryParameters: queryParameters);
     final headers = <String, String>{'accept': 'application/json'};
     if (body != null) {
       headers['content-type'] = 'application/json';
@@ -251,6 +336,35 @@ class LedgerClient {
       ts: _requiredInt(json, 'ts'),
       createdAt: _requiredInt(json, 'createdAt'),
     );
+  }
+
+  Map<String, dynamic> _requiredMap(Object? value, String label) {
+    if (value is Map) return Map<String, dynamic>.from(value);
+    throw ApiException(
+      code: 'bad_ledger_response',
+      message: 'Ledger returned an invalid $label entry.',
+    );
+  }
+
+  List<String> _requiredStringList(Map<String, dynamic> json, String key) {
+    final value = json[key];
+    if (value is! List) {
+      throw ApiException(
+        code: 'bad_ledger_response',
+        message: 'Ledger response is missing "$key".',
+      );
+    }
+    final result = <String>[];
+    for (final item in value) {
+      if (item is! String) {
+        throw ApiException(
+          code: 'bad_ledger_response',
+          message: 'Ledger response "$key" must contain strings.',
+        );
+      }
+      result.add(item);
+    }
+    return result;
   }
 
   String _requiredString(Map<String, dynamic> json, String key) {

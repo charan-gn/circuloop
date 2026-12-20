@@ -3,3 +3,6 @@ listings:
   - create:
   - messages:
   - sendMessage:
+mesh:
+  - feed:
+  - relay:

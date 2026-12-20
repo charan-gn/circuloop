@@ -13,9 +13,9 @@
     },
     "linking_enabled": false
   },
-  "out_dir_shared": "/home/charan/circuloop/.dart_tool/hooks_runner/shared/sqlite3/build/",
-  "out_file": "/home/charan/circuloop/.dart_tool/hooks_runner/sqlite3/6b4ebf10e7/output.json",
+  "out_dir_shared": "/workspaces/circuloop/.dart_tool/hooks_runner/shared/sqlite3/build/",
+  "out_file": "/workspaces/circuloop/.dart_tool/hooks_runner/sqlite3/6b4ebf10e7/output.json",
   "package_name": "sqlite3",
-  "package_root": "/home/charan/.pub-cache/hosted/pub.dev/sqlite3-3.9.3/",
+  "package_root": "/home/codespace/.pub-cache/hosted/pub.dev/sqlite3-3.9.3/",
   "user_defines": {}
 }

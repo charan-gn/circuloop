@@ -1,0 +1,6 @@
+class: MeshFeedView
+fields:
+  updatedAt: int
+  serverTime: int
+  listings: List<ListingView>
+  chats: List<ChatMessageView>

@@ -81,6 +81,56 @@ class FakeListingsRepository implements ListingsRepository {
         .toList(growable: false);
     return message;
   }
+
+  @override
+  Future<MeshFeedView> meshFeed({int since = 0, int limit = 100}) async {
+    final listings = this.listings.where((l) => l.createdAt > since).toList();
+    final chats = messagesByListing.values
+        .expand((messages) => messages)
+        .where((message) => message.createdAt > since)
+        .toList();
+    final stamps = [
+      ...listings.map((listing) => listing.createdAt),
+      ...chats.map((message) => message.createdAt),
+    ];
+    return MeshFeedView(
+      updatedAt: stamps.isEmpty
+          ? since
+          : stamps.reduce((a, b) => a > b ? a : b),
+      serverTime: DateTime.now().millisecondsSinceEpoch,
+      listings: listings,
+      chats: chats,
+    );
+  }
+
+  @override
+  Future<MeshRelayResult> relayMesh(MeshRelayRequest request) async {
+    final acceptedListings = <String>[];
+    for (final draft in request.listings) {
+      final listing = await createListing(draft);
+      acceptedListings.add(listing.listingId);
+    }
+    final acceptedChats = <String>[];
+    for (final chat in request.chats) {
+      final message = await sendMessage(
+        chat.listingId,
+        MessageDraft(
+          messageId: chat.messageId,
+          senderId: chat.senderId ?? 'guest',
+          senderName: chat.senderName,
+          body: chat.body,
+        ),
+      );
+      acceptedChats.add(message.messageId);
+    }
+    return MeshRelayResult(
+      accepted: [...acceptedListings, ...acceptedChats],
+      acceptedListings: acceptedListings,
+      acceptedChats: acceptedChats,
+      rejected: const [],
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+    );
+  }
 }
 
 ListingView _listing({

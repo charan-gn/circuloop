@@ -1,0 +1,8 @@
+class: MeshChatDraft
+fields:
+  messageId: String?
+  listingId: String
+  senderId: String?
+  senderName: String?
+  body: String
+  ts: int?

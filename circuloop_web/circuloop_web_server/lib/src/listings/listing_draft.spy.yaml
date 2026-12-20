@@ -10,3 +10,4 @@ fields:
   lon: String?
   ownerId: String?
   actorName: String?
+  ts: int?

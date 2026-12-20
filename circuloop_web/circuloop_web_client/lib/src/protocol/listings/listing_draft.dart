@@ -25,6 +25,7 @@ abstract class ListingDraft
     this.lon,
     this.ownerId,
     this.actorName,
+    this.ts,
   });
 
   factory ListingDraft({
@@ -38,6 +39,7 @@ abstract class ListingDraft
     String? lon,
     String? ownerId,
     String? actorName,
+    int? ts,
   }) = _ListingDraftImpl;
 
   factory ListingDraft.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -52,6 +54,7 @@ abstract class ListingDraft
       lon: jsonSerialization['lon'] as String?,
       ownerId: jsonSerialization['ownerId'] as String?,
       actorName: jsonSerialization['actorName'] as String?,
+      ts: jsonSerialization['ts'] as int?,
     );
   }
 
@@ -75,6 +78,8 @@ abstract class ListingDraft
 
   String? actorName;
 
+  int? ts;
+
   /// Returns a shallow copy of this [ListingDraft]
   /// with some or all fields replaced by the given arguments.
   @_isc.useResult
@@ -89,6 +94,7 @@ abstract class ListingDraft
     String? lon,
     String? ownerId,
     String? actorName,
+    int? ts,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -104,6 +110,7 @@ abstract class ListingDraft
       if (lon != null) 'lon': lon,
       if (ownerId != null) 'ownerId': ownerId,
       if (actorName != null) 'actorName': actorName,
+      if (ts != null) 'ts': ts,
     };
   }
 
@@ -121,6 +128,7 @@ abstract class ListingDraft
       if (lon != null) 'lon': lon,
       if (ownerId != null) 'ownerId': ownerId,
       if (actorName != null) 'actorName': actorName,
+      if (ts != null) 'ts': ts,
     };
   }
 
@@ -144,6 +152,7 @@ class _ListingDraftImpl extends ListingDraft {
     String? lon,
     String? ownerId,
     String? actorName,
+    int? ts,
   }) : super._(
          listingId: listingId,
          lotId: lotId,
@@ -155,6 +164,7 @@ class _ListingDraftImpl extends ListingDraft {
          lon: lon,
          ownerId: ownerId,
          actorName: actorName,
+         ts: ts,
        );
 
   /// Returns a shallow copy of this [ListingDraft]
@@ -172,6 +182,7 @@ class _ListingDraftImpl extends ListingDraft {
     Object? lon = _Undefined,
     Object? ownerId = _Undefined,
     Object? actorName = _Undefined,
+    Object? ts = _Undefined,
   }) {
     return ListingDraft(
       listingId: listingId is String? ? listingId : this.listingId,
@@ -184,6 +195,7 @@ class _ListingDraftImpl extends ListingDraft {
       lon: lon is String? ? lon : this.lon,
       ownerId: ownerId is String? ? ownerId : this.ownerId,
       actorName: actorName is String? ? actorName : this.actorName,
+      ts: ts is int? ? ts : this.ts,
     );
   }
 }

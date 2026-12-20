@@ -23,6 +23,12 @@ import 'package:circuloop_web_server/src/generated/listings/listing_view.dart'
     as _irn1lwtk;
 import 'package:circuloop_web_server/src/generated/listings/message_draft.dart'
     as _ixxdxpkq;
+import 'package:circuloop_web_server/src/generated/mesh/mesh_feed_view.dart'
+    as _ih074css;
+import 'package:circuloop_web_server/src/generated/mesh/mesh_relay_request.dart'
+    as _ih56gaol;
+import 'package:circuloop_web_server/src/generated/mesh/mesh_relay_result.dart'
+    as _i3c307vu;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_test/serverpod_test.dart' as _ist;
 import 'package:circuloop_web_server/src/generated/protocol.dart';
@@ -126,6 +132,8 @@ void withServerpod(
 
 class TestEndpoints {
   late final _ListingsEndpoint listings;
+
+  late final _MeshEndpoint mesh;
 }
 
 class _InternalTestEndpoints extends TestEndpoints
@@ -136,6 +144,10 @@ class _InternalTestEndpoints extends TestEndpoints
     _is.EndpointDispatch endpoints,
   ) {
     listings = _ListingsEndpoint(
+      endpoints,
+      serializationManager,
+    );
+    mesh = _MeshEndpoint(
       endpoints,
       serializationManager,
     );
@@ -272,6 +284,83 @@ class _ListingsEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_iqem1lii.ChatMessageView>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+}
+
+class _MeshEndpoint {
+  _MeshEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<_ih074css.MeshFeedView> feed(
+    _ist.TestSessionBuilder sessionBuilder, {
+    int? since,
+    int? limit,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'mesh',
+            method: 'feed',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'mesh',
+          methodName: 'feed',
+          parameters: _ist.testObjectToJson({
+            'since': since,
+            'limit': limit,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_ih074css.MeshFeedView>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_i3c307vu.MeshRelayResult> relay(
+    _ist.TestSessionBuilder sessionBuilder,
+    _ih56gaol.MeshRelayRequest request,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'mesh',
+            method: 'relay',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'mesh',
+          methodName: 'relay',
+          parameters: _ist.testObjectToJson({'request': request}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i3c307vu.MeshRelayResult>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

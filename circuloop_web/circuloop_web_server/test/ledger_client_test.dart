@@ -212,4 +212,209 @@ void main() {
       ),
     );
   });
+
+  test('fetchMeshFeed proxies cursor and limit and maps entries', () async {
+    final client = LedgerClient(
+      baseUrl: 'http://ledger.test:8000',
+      httpClient: MockClient((request) async {
+        expect(request.method, 'GET');
+        expect(request.url.path, '/mesh/feed');
+        expect(request.url.queryParameters, {'since': '123', 'limit': '50'});
+        return http.Response(
+          jsonEncode({
+            'updatedAt': 1764000002000,
+            'serverTime': 1764000003000,
+            'listings': [_listingJson(messageCount: 1)],
+            'chats': [_messageJson()],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final feed = await client.fetchMeshFeed(since: 123, limit: 50);
+    expect(feed.updatedAt, 1764000002000);
+    expect(feed.serverTime, 1764000003000);
+    expect(feed.listings.single.listingId, _listingJson()['listingId']);
+    expect(feed.listings.single.messageCount, 1);
+    expect(feed.chats.single.messageId, _messageJson()['messageId']);
+    expect(feed.chats.single.body, _messageJson()['body']);
+  });
+
+  test('relayMesh posts drafts and maps accepted and rejected items', () async {
+    final client = LedgerClient(
+      baseUrl: 'http://ledger.test:8000',
+      httpClient: MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(request.url.path, '/mesh/relay');
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body, {
+          'listings': [
+            {
+              'listingId': '11111111-1111-4111-8111-111111111111',
+              'material': 'ewaste',
+              'condition': 'reusable',
+              'weightKg': 12,
+              'note': 'Old laptop and charger',
+              'ts': 1764000000000,
+            },
+          ],
+          'chats': [
+            {
+              'messageId': '44444444-4444-4444-8444-444444444444',
+              'listingId': '11111111-1111-4111-8111-111111111111',
+              'senderId': 'mesher',
+              'senderName': 'Ravi',
+              'body': 'Pickup confirmed.',
+              'ts': 1764000001000,
+            },
+          ],
+        });
+        return http.Response(
+          jsonEncode({
+            'accepted': [
+              '11111111-1111-4111-8111-111111111111',
+              '44444444-4444-4444-8444-444444444444',
+            ],
+            'acceptedListings': ['11111111-1111-4111-8111-111111111111'],
+            'acceptedChats': ['44444444-4444-4444-8444-444444444444'],
+            'rejected': [
+              {
+                'id': '99999999-9999-4999-8999-999999999999',
+                'kind': 'chat',
+                'error': 'bad_message',
+                'detail': 'listingId is required',
+              },
+            ],
+            'updatedAt': 1764000004000,
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final result = await client.relayMesh(
+      MeshRelayRequest(
+        listings: [
+          ListingDraft(
+            listingId: '11111111-1111-4111-8111-111111111111',
+            material: 'ewaste',
+            condition: 'reusable',
+            weightKg: 12,
+            note: 'Old laptop and charger',
+            ts: 1764000000000,
+          ),
+        ],
+        chats: [
+          MeshChatDraft(
+            messageId: '44444444-4444-4444-8444-444444444444',
+            listingId: '11111111-1111-4111-8111-111111111111',
+            senderId: 'mesher',
+            senderName: 'Ravi',
+            body: 'Pickup confirmed.',
+            ts: 1764000001000,
+          ),
+        ],
+      ),
+    );
+
+    expect(result.accepted, [
+      '11111111-1111-4111-8111-111111111111',
+      '44444444-4444-4444-8444-444444444444',
+    ]);
+    expect(result.acceptedListings, ['11111111-1111-4111-8111-111111111111']);
+    expect(result.acceptedChats, ['44444444-4444-4444-8444-444444444444']);
+    expect(result.updatedAt, 1764000004000);
+    expect(result.rejected.single.id, '99999999-9999-4999-8999-999999999999');
+    expect(result.rejected.single.kind, 'chat');
+    expect(result.rejected.single.error, 'bad_message');
+    expect(result.rejected.single.detail, 'listingId is required');
+  });
+
+  test('fetchMeshFeed rejects malformed responses', () async {
+    final client = LedgerClient(
+      baseUrl: 'http://ledger.test:8000',
+      httpClient: MockClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'updatedAt': 1,
+            'serverTime': 2,
+            'listings': {},
+            'chats': [],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    await expectLater(
+      client.fetchMeshFeed(),
+      throwsA(
+        isA<ApiException>().having(
+          (error) => error.code,
+          'code',
+          'bad_ledger_response',
+        ),
+      ),
+    );
+  });
+
+  test('relayMesh rejects malformed responses and maps relay errors', () async {
+    var call = 0;
+    final client = LedgerClient(
+      baseUrl: 'http://ledger.test:8000',
+      httpClient: MockClient((request) async {
+        call++;
+        if (call == 1) {
+          return http.Response(
+            jsonEncode({
+              'accepted': [],
+              'acceptedListings': [],
+              'acceptedChats': [],
+              'rejected': [
+                {'kind': 'listing', 'error': 'bad_listing'},
+              ],
+              'updatedAt': 1,
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'error': 'bad_request',
+            'detail': 'listings and chats must be arrays',
+          }),
+          400,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    await expectLater(
+      client.relayMesh(MeshRelayRequest(listings: const [], chats: const [])),
+      throwsA(
+        isA<ApiException>().having(
+          (error) => error.code,
+          'code',
+          'bad_ledger_response',
+        ),
+      ),
+    );
+    await expectLater(
+      client.relayMesh(MeshRelayRequest(listings: const [], chats: const [])),
+      throwsA(
+        isA<ApiException>()
+            .having((error) => error.code, 'code', 'bad_request')
+            .having(
+              (error) => error.message,
+              'message',
+              'listings and chats must be arrays',
+            ),
+      ),
+    );
+  });
 }

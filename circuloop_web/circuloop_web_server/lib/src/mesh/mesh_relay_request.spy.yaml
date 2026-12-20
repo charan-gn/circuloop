@@ -1,0 +1,4 @@
+class: MeshRelayRequest
+fields:
+  listings: List<ListingDraft>
+  chats: List<MeshChatDraft>

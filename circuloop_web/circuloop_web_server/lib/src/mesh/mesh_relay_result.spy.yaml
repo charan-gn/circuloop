@@ -1,0 +1,7 @@
+class: MeshRelayResult
+fields:
+  accepted: List<String>
+  acceptedListings: List<String>
+  acceptedChats: List<String>
+  rejected: List<MeshRelayRejection>
+  updatedAt: int

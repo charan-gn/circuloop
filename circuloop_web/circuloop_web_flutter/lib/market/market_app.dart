@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../listings_repository.dart';
+import '../mesh_sync.dart';
 import 'nearby_api.dart';
 import 'profile_store.dart';
 
@@ -262,6 +263,8 @@ IconData _sortIcon(_Sort sort) {
 /// CircuLoop marketplace UI on top of the generated Serverpod client.
 /// Everything it shows comes from [ListingsRepository] (list / create /
 /// messages / sendMessage), so it works against the real server or a fake.
+/// When [meshSync] is supplied, polled loads also pull the incremental mesh
+/// feed so mesh-relayed listings appear alongside direct listings.
 class CircuLoopMarketApp extends StatelessWidget {
   const CircuLoopMarketApp({
     super.key,
@@ -269,12 +272,14 @@ class CircuLoopMarketApp extends StatelessWidget {
     this.pollInterval = const Duration(seconds: 3),
     this.nearbyApi,
     this.profileStore,
+    this.meshSync,
   });
 
   final ListingsRepository repository;
   final Duration? pollInterval;
   final NearbyApi? nearbyApi;
   final ProfileStore? profileStore;
+  final MeshSync? meshSync;
 
   ThemeData _theme() {
     final scheme = ColorScheme.fromSeed(seedColor: _forest).copyWith(
@@ -322,6 +327,7 @@ class CircuLoopMarketApp extends StatelessWidget {
           pollInterval: pollInterval,
           nearbyApi: nearbyApi ?? PublicNearbyApi(),
           profileStore: profileStore,
+          meshSync: meshSync,
         ),
       ),
     );
@@ -334,11 +340,13 @@ class _Shell extends StatefulWidget {
     required this.pollInterval,
     required this.nearbyApi,
     this.profileStore,
+    this.meshSync,
   });
   final ListingsRepository repository;
   final Duration? pollInterval;
   final NearbyApi nearbyApi;
   final ProfileStore? profileStore;
+  final MeshSync? meshSync;
 
   @override
   State<_Shell> createState() => _ShellState();
@@ -422,10 +430,31 @@ class _ShellState extends State<_Shell> {
     _saveTimer = Timer(const Duration(milliseconds: 600), _saveProfile);
   }
 
+  Future<List<ListingView>> _listListings() async {
+    final meshSync = widget.meshSync;
+    if (meshSync == null) return widget.repository.listListings();
+    final listingsFuture = widget.repository.listListings();
+    try {
+      await meshSync.pull();
+    } catch (_) {
+      // The direct listings endpoint remains authoritative if mesh is down.
+    }
+    final items = await listingsFuture;
+    final meshListings = meshSync.listings;
+    if (meshListings.isEmpty) return items;
+    final byId = <String, ListingView>{
+      for (final item in items) item.listingId: item,
+    };
+    for (final item in meshListings) {
+      byId.putIfAbsent(item.listingId, () => item);
+    }
+    return byId.values.toList(growable: false);
+  }
+
   Future<void> _load({bool quiet = false}) async {
     if (!quiet) setState(() => _loading = true);
     try {
-      final items = await widget.repository.listListings();
+      final items = await _listListings();
       if (!mounted) return;
       final sorted = [...items]
         ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
@@ -517,6 +546,7 @@ class _ShellState extends State<_Shell> {
         senderId: _senderId,
         senderName: _name.isEmpty ? 'Guest' : _name,
         pollInterval: widget.pollInterval,
+        meshSync: widget.meshSync,
       ),
     ).then((_) => _load(quiet: true));
   }
@@ -2446,12 +2476,14 @@ class _ChatSheet extends StatefulWidget {
     required this.senderId,
     required this.senderName,
     required this.pollInterval,
+    this.meshSync,
   });
   final ListingView listing;
   final ListingsRepository repository;
   final String senderId;
   final String senderName;
   final Duration? pollInterval;
+  final MeshSync? meshSync;
 
   @override
   State<_ChatSheet> createState() => _ChatSheetState();
@@ -2496,13 +2528,19 @@ class _ChatSheetState extends State<_ChatSheet> {
         widget.listing.listingId,
       );
       if (!mounted) return;
-      final serverIds = fetched.map((m) => m.messageId).toSet();
+      final byId = <String, ChatMessageView>{
+        for (final message in widget.meshSync?.chats ?? const <ChatMessageView>[])
+          if (message.listingId == widget.listing.listingId)
+            message.messageId: message,
+        for (final message in fetched) message.messageId: message,
+      };
+      final serverIds = byId.keys.toSet();
       final local = _messages.where(
         (m) =>
             !serverIds.contains(m.messageId) &&
             (_pending.contains(m.messageId) || _failed.contains(m.messageId)),
       );
-      final merged = <ChatMessageView>[...fetched, ...local]
+      final merged = <ChatMessageView>[...byId.values, ...local]
         ..sort((a, b) => a.ts.compareTo(b.ts));
       final grew = merged.length > _messages.length;
       setState(() {

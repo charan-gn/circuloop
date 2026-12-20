@@ -15,6 +15,10 @@ abstract interface class ListingsRepository {
     String listingId,
     MessageDraft draft,
   );
+
+  Future<MeshFeedView> meshFeed({int since = 0, int limit = 100});
+
+  Future<MeshRelayResult> relayMesh(MeshRelayRequest request);
 }
 
 /// [ListingsRepository] backed by the generated Serverpod client.
@@ -41,6 +45,14 @@ class ServerpodListingsRepository implements ListingsRepository {
     String listingId,
     MessageDraft draft,
   ) => _client.listings.sendMessage(listingId, draft);
+
+  @override
+  Future<MeshFeedView> meshFeed({int since = 0, int limit = 100}) =>
+      _client.mesh.feed(since: since, limit: limit);
+
+  @override
+  Future<MeshRelayResult> relayMesh(MeshRelayRequest request) =>
+      _client.mesh.relay(request);
 }
 
 /// Converts an exception from the Serverpod client into a short user message.

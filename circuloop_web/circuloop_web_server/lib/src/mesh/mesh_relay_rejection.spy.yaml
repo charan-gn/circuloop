@@ -1,0 +1,6 @@
+class: MeshRelayRejection
+fields:
+  id: String?
+  kind: String
+  error: String
+  detail: String

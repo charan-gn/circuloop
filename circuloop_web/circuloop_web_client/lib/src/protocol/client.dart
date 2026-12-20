@@ -21,6 +21,12 @@ import 'package:circuloop_web_client/src/protocol/listings/listing_view.dart'
     as _i4sihv5a;
 import 'package:circuloop_web_client/src/protocol/listings/message_draft.dart'
     as _i29gifgm;
+import 'package:circuloop_web_client/src/protocol/mesh/mesh_feed_view.dart'
+    as _ieg2ntx4;
+import 'package:circuloop_web_client/src/protocol/mesh/mesh_relay_request.dart'
+    as _ims7cen8;
+import 'package:circuloop_web_client/src/protocol/mesh/mesh_relay_result.dart'
+    as _iz229ad3;
 import 'package:http/http.dart' as _i85jenna;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import 'protocol.dart' as _il2as5qe;
@@ -71,6 +77,39 @@ class EndpointListings extends _isc.EndpointRef {
   );
 }
 
+/// Flutter-facing mesh feed and relay endpoints.
+///
+/// The Python ledger owns the mesh feed cursor and idempotent relay batch
+/// endpoint. Serverpod proxies both calls so connected apps and mesh devices
+/// share the same source of truth.
+/// {@category Endpoint}
+class EndpointMesh extends _isc.EndpointRef {
+  EndpointMesh(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'mesh';
+
+  _ida.Future<_ieg2ntx4.MeshFeedView> feed({
+    int? since,
+    int? limit,
+  }) => caller.callServerEndpoint<_ieg2ntx4.MeshFeedView>(
+    'mesh',
+    'feed',
+    {
+      'since': since,
+      'limit': limit,
+    },
+  );
+
+  _ida.Future<_iz229ad3.MeshRelayResult> relay(
+    _ims7cen8.MeshRelayRequest request,
+  ) => caller.callServerEndpoint<_iz229ad3.MeshRelayResult>(
+    'mesh',
+    'relay',
+    {'request': request},
+  );
+}
+
 class Client extends _isc.ServerpodClientShared {
   Client(
     String host, {
@@ -101,8 +140,13 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointListings listings = EndpointListings(this);
 
+  late final EndpointMesh mesh = EndpointMesh(this);
+
   @override
-  Map<String, _isc.EndpointRef> get endpointRefLookup => {'listings': listings};
+  Map<String, _isc.EndpointRef> get endpointRefLookup => {
+    'listings': listings,
+    'mesh': mesh,
+  };
 
   @override
   Map<String, _isc.ModuleEndpointCaller> get moduleLookup => {};
