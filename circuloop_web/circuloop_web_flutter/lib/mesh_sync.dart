@@ -23,10 +23,7 @@ class MeshSync {
     MeshEngine? engine,
     String? senderId,
   }) : _engine = engine,
-       _senderId =
-           senderId ??
-           engine?.selfId ??
-           'circuloop-${Uuid().v4()}' {
+       _senderId = senderId ?? engine?.selfId ?? 'circuloop-${Uuid().v4()}' {
     if (engine != null) {
       _engineSubscription = engine.incomingContent.listen(_mergeContent);
     }
@@ -49,6 +46,19 @@ class MeshSync {
 
   List<MeshRouteStatus> get meshStatus =>
       _engine?.statuses ?? const <MeshRouteStatus>[];
+
+  /// Picks the best currently available mesh route once for a session.
+  ///
+  /// The engine is started (or joined if already starting) so every transport
+  /// has had a chance to connect, then the ranking is snapshotted. Callers
+  /// should keep the returned selection and pass it to [publishChat] instead
+  /// of selecting again for each message.
+  Future<MeshRouteSelection?> selectChatRoute() async {
+    final engine = _engine;
+    if (engine == null) return null;
+    await engine.start();
+    return engine.pickBestAvailable();
+  }
 
   /// Starts every transport attached to the engine simultaneously.
   Future<void> startMesh() async {
@@ -107,8 +117,7 @@ class MeshSync {
       ];
       final serverpodTransportIds = <String>{
         for (final transport in engine.transports)
-          if (transport.info.medium == MeshMedium.internet)
-            transport.info.id,
+          if (transport.info.medium == MeshMedium.internet) transport.info.id,
       };
       unawaited(() async {
         try {
@@ -126,10 +135,15 @@ class MeshSync {
 
   /// Sends content directly through the multi-media engine without going
   /// through the ledger feed first. Useful for LAN-only/offline relay.
+  ///
+  /// When [route] is supplied, the send is pinned to that route and the engine
+  /// will not rerank or fall back to another transport. [policy] is ignored in
+  /// that case.
   Future<MeshSendReport> publishContent(
     List<MeshContent> contents, {
     MeshRoutePolicy policy = MeshRoutePolicy.adaptive,
     Set<String> excludeTransportIds = const <String>{},
+    MeshRouteSelection? route,
   }) async {
     final engine = _engine;
     if (engine == null) {
@@ -137,11 +151,14 @@ class MeshSync {
     }
     final report = await engine.sendEnvelope(
       MeshEnvelope.content(senderId: _senderId, contents: contents),
-      policy: policy,
+      policy: route == null ? policy : MeshRoutePolicy.pinned,
       excludeTransportIds: excludeTransportIds,
+      pinnedTransportId: route?.transportId,
     );
-    for (final content in contents) {
-      _mergeContent(content);
+    if (report.sentCounts.values.any((count) => count > 0)) {
+      for (final content in contents) {
+        _mergeContent(content);
+      }
     }
     return report;
   }
@@ -149,16 +166,18 @@ class MeshSync {
   Future<MeshSendReport> publishListing(
     ListingDraft draft, {
     MeshRoutePolicy policy = MeshRoutePolicy.adaptive,
+    MeshRouteSelection? route,
   }) {
     final content = MeshListing.fromDraft(draft);
-    return publishContent([content], policy: policy);
+    return publishContent([content], policy: policy, route: route);
   }
 
   Future<MeshSendReport> publishChat(
     MeshChatDraft draft, {
     MeshRoutePolicy policy = MeshRoutePolicy.adaptive,
+    MeshRouteSelection? route,
   }) {
     final content = MeshChat.fromDraft(draft);
-    return publishContent([content], policy: policy);
+    return publishContent([content], policy: policy, route: route);
   }
 }

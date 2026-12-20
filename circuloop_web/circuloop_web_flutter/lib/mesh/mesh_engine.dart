@@ -32,6 +32,29 @@ class MeshRouteStatus {
   final Object? lastError;
 }
 
+/// Immutable snapshot of the route chosen for a session, such as one chat.
+///
+/// The selection is made once from the engine's ranking at that moment and
+/// carries only the transport id plus display metadata. Sends pinned to this
+/// route never rerank, even if another transport later becomes faster.
+class MeshRouteSelection {
+  const MeshRouteSelection({
+    required this.transportId,
+    required this.label,
+    required this.medium,
+    required this.score,
+    required this.latencyMs,
+    required this.pickedAt,
+  });
+
+  final String transportId;
+  final String label;
+  final MeshMedium medium;
+  final double score;
+  final double? latencyMs;
+  final DateTime pickedAt;
+}
+
 class _TransportMetrics {
   double? latencyMs;
   int successes = 0;
@@ -68,6 +91,10 @@ class _AttemptOutcome {
 /// starts carrying the envelope, the fastest successful send determines the
 /// latency and result, and the slower copies finish in the background. This
 /// keeps all media bridged while always using the fastest working path.
+///
+/// A session such as an open chat can call [pickBestAvailable] once and then
+/// send with [MeshRoutePolicy.pinned] and the selected transport id. Pinned
+/// sends use only that route and never rerank or silently fall back.
 class MeshEngine {
   MeshEngine({
     required this.selfId,
@@ -90,8 +117,7 @@ class MeshEngine {
   final Map<String, MeshTransport> _transports = <String, MeshTransport>{};
   final Map<String, StreamSubscription<MeshEnvelope>> _subscriptions =
       <String, StreamSubscription<MeshEnvelope>>{};
-  final Map<String, _TransportMetrics> _metrics =
-      <String, _TransportMetrics>{};
+  final Map<String, _TransportMetrics> _metrics = <String, _TransportMetrics>{};
   final Set<Future<void>> _background = <Future<void>>{};
 
   final StreamController<MeshEnvelope> _envelopeController =
@@ -100,6 +126,7 @@ class MeshEngine {
       StreamController<MeshContent>.broadcast(sync: true);
 
   bool _started = false;
+  Future<void>? _startFuture;
 
   bool get isStarted => _started;
 
@@ -114,14 +141,14 @@ class MeshEngine {
 
   /// Status snapshots sorted fastest-first by current routing score.
   List<MeshRouteStatus> get statuses {
-    final list = [
-      for (final transport in _transports.values)
-        _statusFor(transport),
-    ]..sort((a, b) {
-        final score = b.score.compareTo(a.score);
-        if (score != 0) return score;
-        return a.transportId.compareTo(b.transportId);
-      });
+    final list =
+        [
+          for (final transport in _transports.values) _statusFor(transport),
+        ]..sort((a, b) {
+          final score = b.score.compareTo(a.score);
+          if (score != 0) return score;
+          return a.transportId.compareTo(b.transportId);
+        });
     return List<MeshRouteStatus>.unmodifiable(list);
   }
 
@@ -129,6 +156,23 @@ class MeshEngine {
   MeshTransport? get fastestTransport {
     final ranked = _rankedAvailable();
     return ranked.isEmpty ? null : ranked.first;
+  }
+
+  /// Snapshots the current best available route without starting or changing
+  /// any transport. Call once when a session (for example a chat) opens,
+  /// before sending anything pinned to the returned selection.
+  MeshRouteSelection? pickBestAvailable() {
+    final ranked = _rankedAvailable();
+    if (ranked.isEmpty) return null;
+    final status = _statusFor(ranked.first);
+    return MeshRouteSelection(
+      transportId: status.transportId,
+      label: status.label,
+      medium: status.medium,
+      score: status.score,
+      latencyMs: status.latencyMs,
+      pickedAt: DateTime.now(),
+    );
   }
 
   Future<void> addTransport(MeshTransport transport) async {
@@ -160,13 +204,16 @@ class MeshEngine {
   }
 
   /// Starts every transport concurrently. One failed medium never stops the
-  /// other media from coming up.
-  Future<void> start() async {
-    if (_started) return;
+  /// other media from coming up. Concurrent callers share the same future so
+  /// no caller observes a half-started mesh as ready.
+  Future<void> start() {
+    if (_started) return _startFuture ?? Future<void>.value();
     _started = true;
-    await Future.wait([
+    final future = Future.wait([
       for (final transport in _transports.values) _startTransport(transport),
-    ]);
+    ]).then((_) {});
+    _startFuture = future;
+    return future;
   }
 
   Future<void> _startTransport(MeshTransport transport) async {
@@ -229,6 +276,7 @@ class MeshEngine {
     List<MeshContent> contents, {
     MeshRoutePolicy policy = MeshRoutePolicy.adaptive,
     Set<String> excludeTransportIds = const <String>{},
+    String? pinnedTransportId,
     String? envelopeId,
     int? ttl,
   }) {
@@ -244,6 +292,7 @@ class MeshEngine {
       ),
       policy: policy,
       excludeTransportIds: excludeTransportIds,
+      pinnedTransportId: pinnedTransportId,
     );
   }
 
@@ -252,6 +301,7 @@ class MeshEngine {
     Iterable<String> contentIds, {
     MeshRoutePolicy policy = MeshRoutePolicy.adaptive,
     Set<String> excludeTransportIds = const <String>{},
+    String? pinnedTransportId,
   }) {
     return sendEnvelope(
       MeshEnvelope.ack(
@@ -261,6 +311,7 @@ class MeshEngine {
       ),
       policy: policy,
       excludeTransportIds: excludeTransportIds,
+      pinnedTransportId: pinnedTransportId,
     );
   }
 
@@ -268,6 +319,7 @@ class MeshEngine {
     MeshEnvelope envelope, {
     MeshRoutePolicy policy = MeshRoutePolicy.adaptive,
     Set<String> excludeTransportIds = const <String>{},
+    String? pinnedTransportId,
   }) async {
     final ranked = _rankedAvailable(exclude: excludeTransportIds);
     if (ranked.isEmpty) {
@@ -275,6 +327,34 @@ class MeshEngine {
     }
 
     switch (policy) {
+      case MeshRoutePolicy.pinned:
+        final transportId = pinnedTransportId;
+        if (transportId == null || transportId.isEmpty) {
+          throw ArgumentError.notNull('pinnedTransportId');
+        }
+        final transport = _transports[transportId];
+        if (transport == null || !transport.isAvailable) {
+          throw MeshTransportException(
+            'Pinned mesh transport "$transportId" is unavailable',
+          );
+        }
+        final outcome = await _attempt(transport, envelope);
+        if (!outcome.ok) {
+          throw MeshTransportException(
+            'Pinned mesh transport "$transportId" failed: ${outcome.error}',
+            outcome.error,
+          );
+        }
+        _markSent(envelope);
+        return MeshSendReport(
+          envelopeId: envelope.envelopeId,
+          policy: policy,
+          winnerTransportId: outcome.transportId,
+          succeededTransportIds: {outcome.transportId},
+          sentCounts: {outcome.transportId: outcome.count},
+          failures: const <String, Object>{},
+        );
+
       case MeshRoutePolicy.fastestOnly:
         final failures = <String, Object>{};
         for (final transport in ranked) {
@@ -308,8 +388,7 @@ class MeshEngine {
             succeeded.add(outcome.transportId);
             counts[outcome.transportId] = outcome.count;
           } else {
-            failures[outcome.transportId] =
-                outcome.error ?? 'unknown error';
+            failures[outcome.transportId] = outcome.error ?? 'unknown error';
           }
         }
         if (succeeded.isEmpty) {
@@ -344,8 +423,7 @@ class MeshEngine {
             } else if (completed == total && !completer.isCompleted) {
               final failures = {
                 for (final item in outcomes)
-                  if (!item.ok)
-                    item.transportId: item.error ?? 'unknown error',
+                  if (!item.ok) item.transportId: item.error ?? 'unknown error',
               };
               completer.completeError(
                 MeshTransportException(
@@ -371,8 +449,7 @@ class MeshEngine {
             succeeded.add(outcome.transportId);
             counts[outcome.transportId] = outcome.count;
           } else {
-            failures[outcome.transportId] =
-                outcome.error ?? 'unknown error';
+            failures[outcome.transportId] = outcome.error ?? 'unknown error';
           }
         }
         return MeshSendReport(

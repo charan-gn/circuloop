@@ -6,82 +6,7 @@ import 'package:circuloop_web/mesh/mesh_engine.dart';
 import 'package:circuloop_web/mesh/mesh_models.dart';
 import 'package:circuloop_web/mesh/mesh_transport.dart';
 
-class FakeMeshTransport implements MeshTransport {
-  FakeMeshTransport({
-    required this.id,
-    required this.medium,
-    required this.speedRank,
-    this.maxPayloadBytes = 4096,
-    this.failSend = false,
-    this.startGate,
-    this.sendGate,
-  }) : info = MeshTransportInfo(
-         id: id,
-         medium: medium,
-         speedRank: speedRank,
-         maxPayloadBytes: maxPayloadBytes,
-         label: id,
-       );
-
-  final String id;
-  final MeshMedium medium;
-  final int speedRank;
-  final int maxPayloadBytes;
-  bool failSend;
-  Completer<void>? startGate;
-  Completer<void>? sendGate;
-
-  @override
-  final MeshTransportInfo info;
-
-  final StreamController<MeshEnvelope> _incoming =
-      StreamController<MeshEnvelope>.broadcast(sync: true);
-
-  final List<MeshEnvelope> startedSends = <MeshEnvelope>[];
-  final List<MeshEnvelope> sent = <MeshEnvelope>[];
-  bool startCalled = false;
-  bool started = false;
-  bool stopped = false;
-
-  @override
-  Stream<MeshEnvelope> get incoming => _incoming.stream;
-
-  @override
-  bool get isAvailable => started;
-
-  Future<void> completeStart() async {
-    startGate?.complete();
-    await Future<void>.delayed(Duration.zero);
-  }
-
-  void emit(MeshEnvelope envelope) => _incoming.add(envelope);
-
-  @override
-  Future<void> start() async {
-    startCalled = true;
-    final gate = startGate;
-    if (gate != null) await gate.future;
-    started = true;
-  }
-
-  @override
-  Future<void> stop() async {
-    started = false;
-    stopped = true;
-  }
-
-  @override
-  Future<int> send(MeshEnvelope envelope) async {
-    startedSends.add(envelope);
-    final gate = sendGate;
-    if (gate != null) await gate.future;
-    if (failSend) throw MeshTransportException('$id is down');
-    sent.add(envelope);
-    return 1;
-  }
-
-  Future<void> dispose() => _incoming.close();
-}
+import 'support/fake_mesh_transport.dart';
 
 MeshListing _listing(String id, {String note = 'pickup near market'}) {
   return MeshListing(
@@ -141,60 +66,63 @@ void main() {
     await b.dispose();
   });
 
-  test('adaptive returns fastest result and fans out to every active medium', () async {
-    final slowGate = Completer<void>();
-    final fast = FakeMeshTransport(
-      id: 'lan',
-      medium: MeshMedium.lan,
-      speedRank: 100,
-    );
-    final slow = FakeMeshTransport(
-      id: 'sms',
-      medium: MeshMedium.sms,
-      speedRank: 10,
-      sendGate: slowGate,
-    );
-    final internet = FakeMeshTransport(
-      id: 'serverpod',
-      medium: MeshMedium.internet,
-      speedRank: 60,
-    );
-    final engine = MeshEngine(
-      selfId: 'self',
-      transports: [slow, internet, fast],
-    );
-    await engine.start();
+  test(
+    'adaptive returns fastest result and fans out to every active medium',
+    () async {
+      final slowGate = Completer<void>();
+      final fast = FakeMeshTransport(
+        id: 'lan',
+        medium: MeshMedium.lan,
+        speedRank: 100,
+      );
+      final slow = FakeMeshTransport(
+        id: 'sms',
+        medium: MeshMedium.sms,
+        speedRank: 10,
+        sendGate: slowGate,
+      );
+      final internet = FakeMeshTransport(
+        id: 'serverpod',
+        medium: MeshMedium.internet,
+        speedRank: 60,
+      );
+      final engine = MeshEngine(
+        selfId: 'self',
+        transports: [slow, internet, fast],
+      );
+      await engine.start();
 
-    final content = _chat('message-1');
-    final report = await engine.sendContent([content]);
-    expect(report.policy, MeshRoutePolicy.adaptive);
-    expect(report.delivered, isTrue);
-    expect(report.winnerTransportId, 'lan');
-    expect(report.succeededTransportIds, contains('lan'));
-    expect(fast.sent.single.contents.single.id, content.id);
-    expect(slow.startedSends, hasLength(1));
-    expect(slow.sent, isEmpty);
+      final content = _chat('message-1');
+      final report = await engine.sendContent([content]);
+      expect(report.policy, MeshRoutePolicy.adaptive);
+      expect(report.delivered, isTrue);
+      expect(report.winnerTransportId, 'lan');
+      expect(report.succeededTransportIds, contains('lan'));
+      expect(fast.sent.single.contents.single.id, content.id);
+      expect(slow.startedSends, hasLength(1));
+      expect(slow.sent, isEmpty);
 
-    slowGate.complete();
-    await engine.settle();
-    expect(slow.sent, hasLength(1));
-    expect(internet.sent, hasLength(1));
-    expect(slow.sent.single.envelopeId, fast.sent.single.envelopeId);
+      slowGate.complete();
+      await engine.settle();
+      expect(slow.sent, hasLength(1));
+      expect(internet.sent, hasLength(1));
+      expect(slow.sent.single.envelopeId, fast.sent.single.envelopeId);
 
-    final statuses = engine.statuses;
-    expect(statuses.map((status) => status.transportId).toList(), [
-      'lan',
-      'serverpod',
-      'sms',
-    ]);
-    expect(statuses.first.latencyMs, isNotNull);
-    expect(statuses.first.successes, 1);
+      final statuses = engine.statuses;
+      expect(statuses.map((status) => status.transportId).toList(), [
+        'lan',
+        'serverpod',
+        'sms',
+      ]);
+      expect(statuses.first.latencyMs, isNotNull);
+      expect(statuses.first.successes, 1);
 
-    await engine.dispose();
-    await fast.dispose();
-    await slow.dispose();
-    await internet.dispose();
-  });
+      await engine.dispose();
+      await fast.dispose();
+      await slow.dispose();
+      await internet.dispose();
+    },
+  );
 
   test(
     'fastestOnly avoids other media and allMedia waits for every medium',
@@ -267,93 +195,96 @@ void main() {
     await slow.dispose();
   });
 
-  test('dedupes incoming envelopes/content and relays across other media', () async {
-    final lan = FakeMeshTransport(
-      id: 'lan',
-      medium: MeshMedium.lan,
-      speedRank: 100,
-    );
-    final sms = FakeMeshTransport(
-      id: 'sms',
-      medium: MeshMedium.sms,
-      speedRank: 10,
-    );
-    final engine = MeshEngine(selfId: 'self', transports: [lan, sms]);
-    await engine.start();
+  test(
+    'dedupes incoming envelopes/content and relays across other media',
+    () async {
+      final lan = FakeMeshTransport(
+        id: 'lan',
+        medium: MeshMedium.lan,
+        speedRank: 100,
+      );
+      final sms = FakeMeshTransport(
+        id: 'sms',
+        medium: MeshMedium.sms,
+        speedRank: 10,
+      );
+      final engine = MeshEngine(selfId: 'self', transports: [lan, sms]);
+      await engine.start();
 
-    final receivedContent = <MeshContent>[];
-    final receivedEnvelopes = <MeshEnvelope>[];
-    engine.incomingContent.listen(receivedContent.add);
-    engine.incomingEnvelopes.listen(receivedEnvelopes.add);
+      final receivedContent = <MeshContent>[];
+      final receivedEnvelopes = <MeshEnvelope>[];
+      engine.incomingContent.listen(receivedContent.add);
+      engine.incomingEnvelopes.listen(receivedEnvelopes.add);
 
-    final listing = _listing('listing-1');
-    final envelope = MeshEnvelope.content(
-      senderId: 'peer',
-      envelopeId: 'env-1',
-      contents: [listing],
-      ttl: 3,
-      sentAt: 1764000000000,
-    );
-    lan.emit(envelope);
-    await engine.settle();
+      final listing = _listing('listing-1');
+      final envelope = MeshEnvelope.content(
+        senderId: 'peer',
+        envelopeId: 'env-1',
+        contents: [listing],
+        ttl: 3,
+        sentAt: 1764000000000,
+      );
+      lan.emit(envelope);
+      await engine.settle();
 
-    expect(receivedContent.map((item) => item.id).toList(), ['listing-1']);
-    expect(receivedEnvelopes.single.envelopeId, 'env-1');
-    expect(sms.sent, hasLength(1));
-    expect(sms.sent.single.ttl, 2);
-    expect(sms.sent.single.envelopeId, 'env-1');
-    expect(lan.sent, isEmpty);
+      expect(receivedContent.map((item) => item.id).toList(), ['listing-1']);
+      expect(receivedEnvelopes.single.envelopeId, 'env-1');
+      expect(sms.sent, hasLength(1));
+      expect(sms.sent.single.ttl, 2);
+      expect(sms.sent.single.envelopeId, 'env-1');
+      expect(lan.sent, isEmpty);
 
-    // Same envelope id again is ignored.
-    lan.emit(envelope);
-    await engine.settle();
-    expect(receivedEnvelopes, hasLength(1));
-    expect(sms.sent, hasLength(1));
+      // Same envelope id again is ignored.
+      lan.emit(envelope);
+      await engine.settle();
+      expect(receivedEnvelopes, hasLength(1));
+      expect(sms.sent, hasLength(1));
 
-    // New envelope id but duplicate content item is ignored.
-    final duplicateContent = MeshEnvelope.content(
-      senderId: 'peer',
-      envelopeId: 'env-2',
-      contents: [listing],
-      ttl: 3,
-      sentAt: 1764000000001,
-    );
-    sms.emit(duplicateContent);
-    await engine.settle();
-    expect(receivedContent, hasLength(1));
-    expect(receivedEnvelopes, hasLength(1));
-    expect(lan.sent, isEmpty);
+      // New envelope id but duplicate content item is ignored.
+      final duplicateContent = MeshEnvelope.content(
+        senderId: 'peer',
+        envelopeId: 'env-2',
+        contents: [listing],
+        ttl: 3,
+        sentAt: 1764000000001,
+      );
+      sms.emit(duplicateContent);
+      await engine.settle();
+      expect(receivedContent, hasLength(1));
+      expect(receivedEnvelopes, hasLength(1));
+      expect(lan.sent, isEmpty);
 
-    // Envelopes claiming our own sender id are ignored (loop protection).
-    lan.emit(
-      MeshEnvelope.content(
-        senderId: 'self',
-        envelopeId: 'env-3',
-        contents: [_listing('listing-2')],
-      ),
-    );
-    await engine.settle();
-    expect(receivedContent, hasLength(1));
+      // Envelopes claiming our own sender id are ignored (loop protection).
+      lan.emit(
+        MeshEnvelope.content(
+          senderId: 'self',
+          envelopeId: 'env-3',
+          contents: [_listing('listing-2')],
+        ),
+      );
+      await engine.settle();
+      expect(receivedContent, hasLength(1));
 
-    // Acknowledgements are deduped and relayed the same way.
-    final ack = MeshEnvelope.ack(
-      senderId: 'peer',
-      envelopeId: 'ack-1',
-      contentIds: ['listing-1'],
-      ttl: 3,
-      sentAt: 1764000000002,
-    );
-    lan.emit(ack);
-    await engine.settle();
-    expect(receivedEnvelopes, hasLength(2));
-    expect(sms.sent, hasLength(2));
-    expect(sms.sent.last.kind, MeshKind.ack);
-    expect(sms.sent.last.ttl, 2);
+      // Acknowledgements are deduped and relayed the same way.
+      final ack = MeshEnvelope.ack(
+        senderId: 'peer',
+        envelopeId: 'ack-1',
+        contentIds: ['listing-1'],
+        ttl: 3,
+        sentAt: 1764000000002,
+      );
+      lan.emit(ack);
+      await engine.settle();
+      expect(receivedEnvelopes, hasLength(2));
+      expect(sms.sent, hasLength(2));
+      expect(sms.sent.last.kind, MeshKind.ack);
+      expect(sms.sent.last.ttl, 2);
 
-    await engine.dispose();
-    await lan.dispose();
-    await sms.dispose();
-  });
+      await engine.dispose();
+      await lan.dispose();
+      await sms.dispose();
+    },
+  );
 
   test('chunks envelopes to fit each transport payload limit', () async {
     final transport = FakeMeshTransport(
@@ -380,7 +311,10 @@ void main() {
     for (final chunk in transport.sent) {
       expect(chunk.byteLength, lessThanOrEqualTo(260));
     }
-    expect(transport.sent.map((env) => env.envelopeId).toSet().length, transport.sent.length);
+    expect(
+      transport.sent.map((env) => env.envelopeId).toSet().length,
+      transport.sent.length,
+    );
     final sentIds = {
       for (final envelope in transport.sent)
         for (final content in envelope.contents) content.id,
@@ -467,5 +401,91 @@ void main() {
     await aCloud.dispose();
     await bLan.dispose();
     await bCloud.dispose();
+  });
+
+  test('picks the best available route and pins sends to it', () async {
+    final lan = FakeMeshTransport(
+      id: 'lan',
+      medium: MeshMedium.lan,
+      speedRank: 100,
+    );
+    final cloud = FakeMeshTransport(
+      id: 'serverpod',
+      medium: MeshMedium.internet,
+      speedRank: 80,
+    );
+    final engine = MeshEngine(selfId: 'self', transports: [lan, cloud]);
+    await engine.start();
+
+    final route = engine.pickBestAvailable();
+    expect(route, isNotNull);
+    expect(route!.transportId, 'lan');
+    expect(engine.statuses.every((status) => status.available), isTrue);
+
+    final first = await engine.sendContent(
+      [_chat('message-1')],
+      policy: MeshRoutePolicy.pinned,
+      pinnedTransportId: route.transportId,
+    );
+    expect(first.policy, MeshRoutePolicy.pinned);
+    expect(first.winnerTransportId, 'lan');
+    expect(first.succeededTransportIds, {'lan'});
+    expect(lan.sent, hasLength(1));
+    expect(cloud.sent, isEmpty);
+
+    // The chosen route is still the ranking winner.
+    expect(engine.pickBestAvailable()!.transportId, 'lan');
+    expect(engine.statuses.every((status) => status.available), isTrue);
+
+    // Break the pinned route. Ranking now favors the cloud, but pinned sends
+    // must neither rerank nor fall back.
+    lan.failSend = true;
+    await expectLater(
+      engine.sendContent(
+        [_chat('message-2')],
+        policy: MeshRoutePolicy.pinned,
+        pinnedTransportId: route.transportId,
+      ),
+      throwsA(isA<MeshTransportException>()),
+    );
+    expect(cloud.sent, isEmpty);
+    expect(engine.pickBestAvailable()!.transportId, 'serverpod');
+    expect(engine.statuses.every((status) => status.available), isTrue);
+
+    // A non-pinned policy is free to use the new best route, proving the
+    // ranking changed while the pinned selection did not.
+    final fallback = await engine.sendContent(
+      [_chat('message-3')],
+      policy: MeshRoutePolicy.fastestOnly,
+    );
+    expect(fallback.winnerTransportId, 'serverpod');
+    expect(cloud.sent, hasLength(1));
+
+    await engine.dispose();
+    await lan.dispose();
+    await cloud.dispose();
+  });
+
+  test('pinned sends reject a transport that is not registered', () async {
+    final lan = FakeMeshTransport(
+      id: 'lan',
+      medium: MeshMedium.lan,
+      speedRank: 100,
+    );
+    final engine = MeshEngine(selfId: 'self', transports: [lan]);
+    await engine.start();
+
+    await expectLater(
+      engine.sendContent(
+        [_chat('message-1')],
+        policy: MeshRoutePolicy.pinned,
+        pinnedTransportId: 'missing',
+      ),
+      throwsA(isA<MeshTransportException>()),
+    );
+    expect(lan.sent, isEmpty);
+
+    await engine.dispose();
+    await lan.dispose();
   });
 }

@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../listings_repository.dart';
+import '../mesh/mesh_engine.dart';
+import '../mesh/mesh_transport.dart';
 import '../mesh_sync.dart';
 import 'nearby_api.dart';
 import 'profile_store.dart';
@@ -2499,13 +2501,36 @@ class _ChatSheetState extends State<_ChatSheet> {
   String? _error;
   bool _showJump = false;
 
+  /// Picked exactly once when this chat sheet opens, then reused for every
+  /// send in the session. Never reranked while the sheet stays open.
+  MeshRouteSelection? _route;
+  late final Future<MeshRouteSelection?> _routeFuture;
+
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    _routeFuture = _selectRoute();
+    unawaited(
+      _routeFuture.then((route) {
+        if (!mounted || route == null) return;
+        setState(() => _route = route);
+      }),
+    );
     _load();
     final i = widget.pollInterval;
     if (i != null) _timer = Timer.periodic(i, (_) => _load());
+  }
+
+  Future<MeshRouteSelection?> _selectRoute() async {
+    final meshSync = widget.meshSync;
+    if (meshSync == null) return null;
+    try {
+      return await meshSync.selectChatRoute();
+    } catch (_) {
+      // No mesh route is available; chat keeps using the repository path.
+      return null;
+    }
   }
 
   @override
@@ -2529,7 +2554,8 @@ class _ChatSheetState extends State<_ChatSheet> {
       );
       if (!mounted) return;
       final byId = <String, ChatMessageView>{
-        for (final message in widget.meshSync?.chats ?? const <ChatMessageView>[])
+        for (final message
+            in widget.meshSync?.chats ?? const <ChatMessageView>[])
           if (message.listingId == widget.listing.listingId)
             message.messageId: message,
         for (final message in fetched) message.messageId: message,
@@ -2600,30 +2626,60 @@ class _ChatSheetState extends State<_ChatSheet> {
       _error = null;
     });
     try {
-      final sent = await widget.repository.sendMessage(
-        widget.listing.listingId,
-        MessageDraft(
-          messageId: local.messageId,
-          senderId: local.senderId,
-          senderName: local.senderName,
-          body: local.body,
-        ),
-      );
-      if (!mounted) return;
-      setState(() {
-        _pending.remove(local.messageId);
-        _error = null;
-        _messages = [
-          for (final m in _messages)
-            if (m.messageId == local.messageId) sent else m,
-        ];
-      });
+      final route = await _routeFuture;
+      final meshSync = widget.meshSync;
+      if (meshSync != null && route != null) {
+        // Reuse the route picked when this chat opened. No reranking and no
+        // silent fallback: a failed send stays retryable on the same route.
+        final report = await meshSync.publishChat(
+          MeshChatDraft(
+            messageId: local.messageId,
+            listingId: local.listingId,
+            senderId: local.senderId,
+            senderName: local.senderName,
+            body: local.body,
+            ts: local.ts,
+          ),
+          route: route,
+        );
+        if ((report.sentCounts[route.transportId] ?? 0) <= 0) {
+          throw MeshTransportException(
+            'The selected mesh route did not accept the message',
+          );
+        }
+        if (!mounted) return;
+        setState(() {
+          _pending.remove(local.messageId);
+          _error = null;
+        });
+      } else {
+        final sent = await widget.repository.sendMessage(
+          widget.listing.listingId,
+          MessageDraft(
+            messageId: local.messageId,
+            senderId: local.senderId,
+            senderName: local.senderName,
+            body: local.body,
+          ),
+        );
+        if (!mounted) return;
+        setState(() {
+          _pending.remove(local.messageId);
+          _error = null;
+          _messages = [
+            for (final m in _messages)
+              if (m.messageId == local.messageId) sent else m,
+          ];
+        });
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _pending.remove(local.messageId);
         _failed.add(local.messageId);
-        _error = describeAppError(e);
+        _error = e is MeshTransportException
+            ? 'The selected mesh route could not deliver the message. Retry or reopen the chat.'
+            : describeAppError(e);
       });
     }
   }
@@ -2782,6 +2838,20 @@ class _ChatSheetState extends State<_ChatSheet> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+                        if (_route != null) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            'via ${_route!.label}',
+                            key: const Key('chat-route-label'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: _muted,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

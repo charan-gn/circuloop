@@ -8,6 +8,11 @@ import 'package:circuloop_web/listings_repository.dart';
 import 'package:circuloop_web/market/market_app.dart';
 import 'package:circuloop_web/market/nearby_api.dart';
 import 'package:circuloop_web/market/profile_store.dart';
+import 'package:circuloop_web/mesh/mesh_engine.dart';
+import 'package:circuloop_web/mesh/mesh_transport.dart';
+import 'package:circuloop_web/mesh_sync.dart';
+
+import 'support/fake_mesh_transport.dart';
 
 class FakeListingsRepository implements ListingsRepository {
   FakeListingsRepository({
@@ -140,6 +145,22 @@ class FakeListingsRepository implements ListingsRepository {
   }
 }
 
+/// Counts route picks so a widget test can prove the chat selects only once.
+class CountingMeshEngine extends MeshEngine {
+  CountingMeshEngine({
+    required super.selfId,
+    required super.transports,
+  });
+
+  int picks = 0;
+
+  @override
+  MeshRouteSelection? pickBestAvailable() {
+    picks++;
+    return super.pickBestAvailable();
+  }
+}
+
 class FakeNearbyApi implements NearbyApi {
   @override
   Future<List<WeatherDay>> weather(double lat, double lon) async => [
@@ -213,6 +234,7 @@ Future<void> _pumpApp(
   required FakeListingsRepository repository,
   ProfileStore? store,
   NearbyApi? nearby,
+  MeshSync? meshSync,
   Size size = const Size(1000, 1600),
 }) async {
   tester.view.physicalSize = size;
@@ -225,6 +247,7 @@ Future<void> _pumpApp(
       pollInterval: null,
       profileStore: store ?? MemoryProfileStore(),
       nearbyApi: nearby ?? FakeNearbyApi(),
+      meshSync: meshSync,
     ),
   );
   await tester.pumpAndSettle();
@@ -440,6 +463,123 @@ void main() {
     expect(find.text('Retry'), findsNothing);
     expect(repository.messagesByListing[listing.listingId], hasLength(1));
     expect(find.text('Pickup at 5?'), findsOneWidget);
+  });
+
+  testWidgets('chat picks the best mesh route once and pins sends to it', (
+    tester,
+  ) async {
+    final listing = _listing(id: 'listing-1', note: 'Boxes', createdAt: 1000);
+    final repository = FakeListingsRepository(listings: [listing]);
+    final lan = FakeMeshTransport(
+      id: 'lan',
+      medium: MeshMedium.lan,
+      speedRank: 100,
+    );
+    final cloud = FakeMeshTransport(
+      id: 'serverpod',
+      medium: MeshMedium.internet,
+      speedRank: 80,
+    );
+    final engine = CountingMeshEngine(
+      selfId: 'web-test',
+      transports: [lan, cloud],
+    );
+    await engine.start();
+    final meshSync = MeshSync(repository, engine: engine);
+    addTearDown(() async {
+      await meshSync.stopMesh();
+      await engine.dispose();
+      await lan.dispose();
+      await cloud.dispose();
+    });
+
+    await _pumpApp(
+      tester,
+      repository: repository,
+      meshSync: meshSync,
+      size: const Size(420, 1200),
+    );
+
+    await tester.tap(find.byKey(const Key('listing-card-listing-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('detail-chat-button')));
+    await tester.pumpAndSettle();
+
+    // One selection at chat open; the highest-scoring transport wins.
+    expect(engine.picks, 1);
+    expect(find.text('via lan'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('message-input')),
+      'Pickup at 5?',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('send-message-button')));
+    await tester.pumpAndSettle();
+
+    expect(lan.sent, hasLength(1));
+    expect(cloud.sent, isEmpty);
+    expect(engine.picks, 1);
+    expect(
+      meshSync.chats.map((chat) => chat.body),
+      contains('Pickup at 5?'),
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('message-input')),
+      'Works for me.',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('send-message-button')));
+    await tester.pumpAndSettle();
+
+    expect(lan.sent, hasLength(2));
+    expect(cloud.sent, isEmpty);
+    expect(engine.picks, 1);
+    expect(
+      meshSync.chats.map((chat) => chat.body),
+      contains('Works for me.'),
+    );
+
+    // The pinned route fails; the chat must not silently rerank or fall back.
+    lan.failSend = true;
+    await tester.enterText(
+      find.byKey(const Key('message-input')),
+      'Still there?',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('send-message-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Retry'), findsOneWidget);
+    expect(cloud.sent, isEmpty);
+    expect(engine.picks, 1);
+    expect(
+      meshSync.chats.map((chat) => chat.body),
+      isNot(contains('Still there?')),
+    );
+
+    // Retrying while the route is down keeps the failure on the same route.
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Retry'), findsOneWidget);
+    expect(cloud.sent, isEmpty);
+    expect(engine.picks, 1);
+
+    // Once the pinned route recovers, Retry succeeds without reselecting.
+    lan.failSend = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Retry'), findsNothing);
+    expect(lan.sent, hasLength(3));
+    expect(cloud.sent, isEmpty);
+    expect(engine.picks, 1);
+    expect(
+      meshSync.chats.map((chat) => chat.body),
+      contains('Still there?'),
+    );
   });
 
   testWidgets('sorts by weight and restores saved language and listings', (

@@ -90,6 +90,11 @@ enum MeshRoutePolicy {
 
   /// Send on every active transport and wait for all of them to finish.
   allMedia,
+
+  /// Send only on the one transport pinned by the caller (for example the
+  /// route picked once when a chat was opened). The engine never reranks or
+  /// falls back to another transport in this mode.
+  pinned,
 }
 
 /// Outcome of [MeshEngine.sendEnvelope].
