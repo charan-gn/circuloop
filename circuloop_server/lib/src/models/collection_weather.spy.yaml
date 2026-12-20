@@ -1,0 +1,8 @@
+class: CollectionWeather
+fields:
+  temperatureC: double
+  precipitationMm: double
+  windKph: double
+  observedAt: String
+  source: String
+  isDummy: bool

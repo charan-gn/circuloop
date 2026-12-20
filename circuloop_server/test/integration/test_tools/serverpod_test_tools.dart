@@ -16,6 +16,12 @@ import 'dart:io' as _idi;
 import 'dart:typed_data' as _idt;
 import 'package:circuloop_server/src/generated/actor.dart' as _ik8mx0eg;
 import 'package:circuloop_server/src/generated/checkpoint.dart' as _i1ggi7x3;
+import 'package:circuloop_server/src/generated/collection_holiday.dart'
+    as _itvaqeod;
+import 'package:circuloop_server/src/generated/collection_place.dart'
+    as _iubqa9lf;
+import 'package:circuloop_server/src/generated/collection_weather.dart'
+    as _i5pebj7s;
 import 'package:circuloop_server/src/generated/future_calls.dart' as _iwob4wdn;
 import 'package:circuloop_server/src/generated/future_calls_generated_models/retry_pending_future_call_retry_one_model.dart'
     as _i9tk0cdc;
@@ -163,6 +169,8 @@ class TestEndpoints {
 
   late final _ActorEndpoint actor;
 
+  late final _CollectionReferenceEndpoint collectionReference;
+
   late final _LedgerEndpoint ledger;
 
   late final _LotEndpoint lot;
@@ -176,6 +184,10 @@ class _InternalTestEndpoints extends TestEndpoints
     _is.EndpointDispatch endpoints,
   ) {
     actor = _ActorEndpoint(endpoints, serializationManager);
+    collectionReference = _CollectionReferenceEndpoint(
+      endpoints,
+      serializationManager,
+    );
     ledger = _LedgerEndpoint(endpoints, serializationManager);
     lot = _LotEndpoint(endpoints, serializationManager);
   }
@@ -251,6 +263,118 @@ class _ActorEndpoint {
       );
     }, _localTestStreamManager.outputStreamController);
     return _localTestStreamManager.outputStreamController.stream;
+  }
+}
+
+class _CollectionReferenceEndpoint {
+  _CollectionReferenceEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<_i5pebj7s.CollectionWeather> weather(
+    _ist.TestSessionBuilder sessionBuilder,
+    double latitude,
+    double longitude,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'collectionReference',
+            method: 'weather',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'collectionReference',
+          methodName: 'weather',
+          parameters: _ist.testObjectToJson({
+            'latitude': latitude,
+            'longitude': longitude,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i5pebj7s.CollectionWeather>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_iubqa9lf.CollectionPlace>> searchPlaces(
+    _ist.TestSessionBuilder sessionBuilder,
+    String query,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'collectionReference',
+            method: 'searchPlaces',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'collectionReference',
+          methodName: 'searchPlaces',
+          parameters: _ist.testObjectToJson({'query': query}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_iubqa9lf.CollectionPlace>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_itvaqeod.CollectionHoliday>> holidays(
+    _ist.TestSessionBuilder sessionBuilder,
+    String countryCode,
+    int year,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'collectionReference',
+            method: 'holidays',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'collectionReference',
+          methodName: 'holidays',
+          parameters: _ist.testObjectToJson({
+            'countryCode': countryCode,
+            'year': year,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_itvaqeod.CollectionHoliday>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
   }
 }
 

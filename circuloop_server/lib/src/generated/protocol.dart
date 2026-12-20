@@ -12,12 +12,19 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:typed_data' as _idt;
+import 'package:circuloop_server/src/generated/collection_holiday.dart'
+    as _itvaqeod;
+import 'package:circuloop_server/src/generated/collection_place.dart'
+    as _iubqa9lf;
 import 'package:circuloop_server/src/generated/lot.dart' as _iizrbehw;
 import 'package:circuloop_server/src/generated/receipt.dart' as _i56mi65s;
 import 'package:serverpod/protocol.dart' as _isp;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'actor.dart' as _i9blcxs9;
 import 'checkpoint.dart' as _i39ryyqb;
+import 'collection_holiday.dart' as _icdc0846;
+import 'collection_place.dart' as _iy4ss4r8;
+import 'collection_weather.dart' as _it987zet;
 import 'future_calls_generated_models/retry_pending_future_call_retry_one_model.dart'
     as _ivqe5nhr;
 import 'ledger_entry.dart' as _ivha9tke;
@@ -33,6 +40,9 @@ import 'receipt.dart' as _iycfxok2;
 import 'sync_page.dart' as _i1jk8yqp;
 export 'actor.dart';
 export 'checkpoint.dart';
+export 'collection_holiday.dart';
+export 'collection_place.dart';
+export 'collection_weather.dart';
 export 'ledger_entry.dart';
 export 'ledger_exception.dart';
 export 'ledger_head.dart';
@@ -60,6 +70,9 @@ class Protocol extends _is.DatabaseSerializationManager
         types: const [
           _is.getType<_i9blcxs9.Actor>,
           _is.getType<_i39ryyqb.Checkpoint>,
+          _is.getType<_icdc0846.CollectionHoliday>,
+          _is.getType<_iy4ss4r8.CollectionPlace>,
+          _is.getType<_it987zet.CollectionWeather>,
           _is.getType<_ivqe5nhr.RetryPendingFutureCallRetryOneModel>,
           _is.getType<_ivha9tke.LedgerEntry>,
           _is.getType<_ieg7yam7.LedgerException>,
@@ -74,6 +87,9 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i1jk8yqp.SyncPage>,
           _is.getType<_i9blcxs9.Actor?>,
           _is.getType<_i39ryyqb.Checkpoint?>,
+          _is.getType<_icdc0846.CollectionHoliday?>,
+          _is.getType<_iy4ss4r8.CollectionPlace?>,
+          _is.getType<_it987zet.CollectionWeather?>,
           _is.getType<_ivqe5nhr.RetryPendingFutureCallRetryOneModel?>,
           _is.getType<_ivha9tke.LedgerEntry?>,
           _is.getType<_ieg7yam7.LedgerException?>,
@@ -91,6 +107,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<String>>,
           _is.getType<List<String>?>,
           _is.getType<List<_ivha9tke.LedgerEntry>>,
+          _is.getType<List<_iubqa9lf.CollectionPlace>>,
+          _is.getType<List<_itvaqeod.CollectionHoliday>>,
           _is.getType<List<_i56mi65s.Receipt>>,
           _is.getType<List<_idt.ByteData>>,
           _is.getType<List<_iizrbehw.Lot>>,
@@ -99,6 +117,9 @@ class Protocol extends _is.DatabaseSerializationManager
         classNames: const [
           'Actor',
           'Checkpoint',
+          'CollectionHoliday',
+          'CollectionPlace',
+          'CollectionWeather',
           'RetryPendingFutureCallRetryOneModel',
           'LedgerEntry',
           'LedgerException',
@@ -891,6 +912,15 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _i39ryyqb.Checkpoint) {
       return _i39ryyqb.Checkpoint.fromJson(data) as T;
     }
+    if (t == _icdc0846.CollectionHoliday) {
+      return _icdc0846.CollectionHoliday.fromJson(data) as T;
+    }
+    if (t == _iy4ss4r8.CollectionPlace) {
+      return _iy4ss4r8.CollectionPlace.fromJson(data) as T;
+    }
+    if (t == _it987zet.CollectionWeather) {
+      return _it987zet.CollectionWeather.fromJson(data) as T;
+    }
     if (t == _ivqe5nhr.RetryPendingFutureCallRetryOneModel) {
       return _ivqe5nhr.RetryPendingFutureCallRetryOneModel.fromJson(data) as T;
     }
@@ -932,6 +962,18 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_i39ryyqb.Checkpoint?>()) {
       return (data != null ? _i39ryyqb.Checkpoint.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_icdc0846.CollectionHoliday?>()) {
+      return (data != null ? _icdc0846.CollectionHoliday.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_iy4ss4r8.CollectionPlace?>()) {
+      return (data != null ? _iy4ss4r8.CollectionPlace.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_it987zet.CollectionWeather?>()) {
+      return (data != null ? _it987zet.CollectionWeather.fromJson(data) : null)
+          as T;
     }
     if (t == _is.getType<_ivqe5nhr.RetryPendingFutureCallRetryOneModel?>()) {
       return (data != null
@@ -1000,6 +1042,18 @@ class Protocol extends _is.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_iubqa9lf.CollectionPlace>) {
+      return (data as List)
+              .map((e) => deserialize<_iubqa9lf.CollectionPlace>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_itvaqeod.CollectionHoliday>) {
+      return (data as List)
+              .map((e) => deserialize<_itvaqeod.CollectionHoliday>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_i56mi65s.Receipt>) {
       return (data as List)
               .map((e) => deserialize<_i56mi65s.Receipt>(e))
@@ -1031,6 +1085,9 @@ class Protocol extends _is.DatabaseSerializationManager
     return switch (type) {
       _i9blcxs9.Actor => 'Actor',
       _i39ryyqb.Checkpoint => 'Checkpoint',
+      _icdc0846.CollectionHoliday => 'CollectionHoliday',
+      _iy4ss4r8.CollectionPlace => 'CollectionPlace',
+      _it987zet.CollectionWeather => 'CollectionWeather',
       _ivqe5nhr.RetryPendingFutureCallRetryOneModel =>
         'RetryPendingFutureCallRetryOneModel',
       _ivha9tke.LedgerEntry => 'LedgerEntry',
@@ -1062,6 +1119,12 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'Actor';
       case _i39ryyqb.Checkpoint():
         return 'Checkpoint';
+      case _icdc0846.CollectionHoliday():
+        return 'CollectionHoliday';
+      case _iy4ss4r8.CollectionPlace():
+        return 'CollectionPlace';
+      case _it987zet.CollectionWeather():
+        return 'CollectionWeather';
       case _ivqe5nhr.RetryPendingFutureCallRetryOneModel():
         return 'RetryPendingFutureCallRetryOneModel';
       case _ivha9tke.LedgerEntry():
@@ -1105,6 +1168,15 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'Checkpoint') {
       return deserialize<_i39ryyqb.Checkpoint>(data['data']);
+    }
+    if (dataClassName == 'CollectionHoliday') {
+      return deserialize<_icdc0846.CollectionHoliday>(data['data']);
+    }
+    if (dataClassName == 'CollectionPlace') {
+      return deserialize<_iy4ss4r8.CollectionPlace>(data['data']);
+    }
+    if (dataClassName == 'CollectionWeather') {
+      return deserialize<_it987zet.CollectionWeather>(data['data']);
     }
     if (dataClassName == 'RetryPendingFutureCallRetryOneModel') {
       return deserialize<_ivqe5nhr.RetryPendingFutureCallRetryOneModel>(

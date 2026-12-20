@@ -14,6 +14,12 @@ import 'dart:async' as _ida;
 import 'dart:typed_data' as _idt;
 import 'package:circuloop_client/src/protocol/actor.dart' as _ihg4l9dm;
 import 'package:circuloop_client/src/protocol/checkpoint.dart' as _i0du5yk9;
+import 'package:circuloop_client/src/protocol/collection_holiday.dart'
+    as _i105rdm0;
+import 'package:circuloop_client/src/protocol/collection_place.dart'
+    as _ide65jnc;
+import 'package:circuloop_client/src/protocol/collection_weather.dart'
+    as _i9pi4m7s;
 import 'package:circuloop_client/src/protocol/lineage_view.dart' as _i16efin7;
 import 'package:circuloop_client/src/protocol/lot.dart' as _ikugah37;
 import 'package:circuloop_client/src/protocol/notice.dart' as _iv1e0crd;
@@ -46,6 +52,40 @@ class EndpointActor extends _isc.EndpointRef {
         _ida.Stream<_iv1e0crd.Notice>,
         _iv1e0crd.Notice
       >('actor', 'watchNotices', {'actorId': actorId}, {});
+}
+
+/// External planning information. These queries never modify ledger lots.
+/// {@category Endpoint}
+class EndpointCollectionReference extends _isc.EndpointRef {
+  EndpointCollectionReference(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'collectionReference';
+
+  _ida.Future<_i9pi4m7s.CollectionWeather> weather(
+    double latitude,
+    double longitude,
+  ) => caller.callServerEndpoint<_i9pi4m7s.CollectionWeather>(
+    'collectionReference',
+    'weather',
+    {'latitude': latitude, 'longitude': longitude},
+  );
+
+  _ida.Future<List<_ide65jnc.CollectionPlace>> searchPlaces(String query) =>
+      caller.callServerEndpoint<List<_ide65jnc.CollectionPlace>>(
+        'collectionReference',
+        'searchPlaces',
+        {'query': query},
+      );
+
+  _ida.Future<List<_i105rdm0.CollectionHoliday>> holidays(
+    String countryCode,
+    int year,
+  ) => caller.callServerEndpoint<List<_i105rdm0.CollectionHoliday>>(
+    'collectionReference',
+    'holidays',
+    {'countryCode': countryCode, 'year': year},
+  );
 }
 
 /// Write/read API for the CircuLoop Part A ledger.
@@ -146,6 +186,9 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointActor actor = EndpointActor(this);
 
+  late final EndpointCollectionReference collectionReference =
+      EndpointCollectionReference(this);
+
   late final EndpointLedger ledger = EndpointLedger(this);
 
   late final EndpointLot lot = EndpointLot(this);
@@ -153,6 +196,7 @@ class Client extends _isc.ServerpodClientShared {
   @override
   Map<String, _isc.EndpointRef> get endpointRefLookup => {
     'actor': actor,
+    'collectionReference': collectionReference,
     'ledger': ledger,
     'lot': lot,
   };

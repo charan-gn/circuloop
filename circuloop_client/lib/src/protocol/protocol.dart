@@ -12,11 +12,18 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:typed_data' as _idt;
+import 'package:circuloop_client/src/protocol/collection_holiday.dart'
+    as _i105rdm0;
+import 'package:circuloop_client/src/protocol/collection_place.dart'
+    as _ide65jnc;
 import 'package:circuloop_client/src/protocol/lot.dart' as _ikugah37;
 import 'package:circuloop_client/src/protocol/receipt.dart' as _iksul4kc;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import 'actor.dart' as _i9blcxs9;
 import 'checkpoint.dart' as _i39ryyqb;
+import 'collection_holiday.dart' as _icdc0846;
+import 'collection_place.dart' as _iy4ss4r8;
+import 'collection_weather.dart' as _it987zet;
 import 'ledger_entry.dart' as _ivha9tke;
 import 'ledger_exception.dart' as _ieg7yam7;
 import 'ledger_head.dart' as _ig3ci86q;
@@ -30,6 +37,9 @@ import 'receipt.dart' as _iycfxok2;
 import 'sync_page.dart' as _i1jk8yqp;
 export 'actor.dart';
 export 'checkpoint.dart';
+export 'collection_holiday.dart';
+export 'collection_place.dart';
+export 'collection_weather.dart';
 export 'ledger_entry.dart';
 export 'ledger_exception.dart';
 export 'ledger_head.dart';
@@ -58,6 +68,9 @@ class Protocol extends _isc.SerializationManager
         types: const [
           _isc.getType<_i9blcxs9.Actor>,
           _isc.getType<_i39ryyqb.Checkpoint>,
+          _isc.getType<_icdc0846.CollectionHoliday>,
+          _isc.getType<_iy4ss4r8.CollectionPlace>,
+          _isc.getType<_it987zet.CollectionWeather>,
           _isc.getType<_ivha9tke.LedgerEntry>,
           _isc.getType<_ieg7yam7.LedgerException>,
           _isc.getType<_ig3ci86q.LedgerHead>,
@@ -71,6 +84,9 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i1jk8yqp.SyncPage>,
           _isc.getType<_i9blcxs9.Actor?>,
           _isc.getType<_i39ryyqb.Checkpoint?>,
+          _isc.getType<_icdc0846.CollectionHoliday?>,
+          _isc.getType<_iy4ss4r8.CollectionPlace?>,
+          _isc.getType<_it987zet.CollectionWeather?>,
           _isc.getType<_ivha9tke.LedgerEntry?>,
           _isc.getType<_ieg7yam7.LedgerException?>,
           _isc.getType<_ig3ci86q.LedgerHead?>,
@@ -87,6 +103,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<List<String>>,
           _isc.getType<List<String>?>,
           _isc.getType<List<_ivha9tke.LedgerEntry>>,
+          _isc.getType<List<_ide65jnc.CollectionPlace>>,
+          _isc.getType<List<_i105rdm0.CollectionHoliday>>,
           _isc.getType<List<_iksul4kc.Receipt>>,
           _isc.getType<List<_idt.ByteData>>,
           _isc.getType<List<_ikugah37.Lot>>,
@@ -95,6 +113,9 @@ class Protocol extends _isc.SerializationManager
         classNames: const [
           'Actor',
           'Checkpoint',
+          'CollectionHoliday',
+          'CollectionPlace',
+          'CollectionWeather',
           'LedgerEntry',
           'LedgerException',
           'LedgerHead',
@@ -136,6 +157,15 @@ class Protocol extends _isc.SerializationManager
     if (t == _i39ryyqb.Checkpoint) {
       return _i39ryyqb.Checkpoint.fromJson(data) as T;
     }
+    if (t == _icdc0846.CollectionHoliday) {
+      return _icdc0846.CollectionHoliday.fromJson(data) as T;
+    }
+    if (t == _iy4ss4r8.CollectionPlace) {
+      return _iy4ss4r8.CollectionPlace.fromJson(data) as T;
+    }
+    if (t == _it987zet.CollectionWeather) {
+      return _it987zet.CollectionWeather.fromJson(data) as T;
+    }
     if (t == _ivha9tke.LedgerEntry) {
       return _ivha9tke.LedgerEntry.fromJson(data) as T;
     }
@@ -174,6 +204,18 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_i39ryyqb.Checkpoint?>()) {
       return (data != null ? _i39ryyqb.Checkpoint.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_icdc0846.CollectionHoliday?>()) {
+      return (data != null ? _icdc0846.CollectionHoliday.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_iy4ss4r8.CollectionPlace?>()) {
+      return (data != null ? _iy4ss4r8.CollectionPlace.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_it987zet.CollectionWeather?>()) {
+      return (data != null ? _it987zet.CollectionWeather.fromJson(data) : null)
+          as T;
     }
     if (t == _isc.getType<_ivha9tke.LedgerEntry?>()) {
       return (data != null ? _ivha9tke.LedgerEntry.fromJson(data) : null) as T;
@@ -236,6 +278,18 @@ class Protocol extends _isc.SerializationManager
               .toList()
           as T;
     }
+    if (t == List<_ide65jnc.CollectionPlace>) {
+      return (data as List)
+              .map((e) => deserialize<_ide65jnc.CollectionPlace>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i105rdm0.CollectionHoliday>) {
+      return (data as List)
+              .map((e) => deserialize<_i105rdm0.CollectionHoliday>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_iksul4kc.Receipt>) {
       return (data as List)
               .map((e) => deserialize<_iksul4kc.Receipt>(e))
@@ -257,6 +311,9 @@ class Protocol extends _isc.SerializationManager
     return switch (type) {
       _i9blcxs9.Actor => 'Actor',
       _i39ryyqb.Checkpoint => 'Checkpoint',
+      _icdc0846.CollectionHoliday => 'CollectionHoliday',
+      _iy4ss4r8.CollectionPlace => 'CollectionPlace',
+      _it987zet.CollectionWeather => 'CollectionWeather',
       _ivha9tke.LedgerEntry => 'LedgerEntry',
       _ieg7yam7.LedgerException => 'LedgerException',
       _ig3ci86q.LedgerHead => 'LedgerHead',
@@ -286,6 +343,12 @@ class Protocol extends _isc.SerializationManager
         return 'Actor';
       case _i39ryyqb.Checkpoint():
         return 'Checkpoint';
+      case _icdc0846.CollectionHoliday():
+        return 'CollectionHoliday';
+      case _iy4ss4r8.CollectionPlace():
+        return 'CollectionPlace';
+      case _it987zet.CollectionWeather():
+        return 'CollectionWeather';
       case _ivha9tke.LedgerEntry():
         return 'LedgerEntry';
       case _ieg7yam7.LedgerException():
@@ -323,6 +386,15 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'Checkpoint') {
       return deserialize<_i39ryyqb.Checkpoint>(data['data']);
+    }
+    if (dataClassName == 'CollectionHoliday') {
+      return deserialize<_icdc0846.CollectionHoliday>(data['data']);
+    }
+    if (dataClassName == 'CollectionPlace') {
+      return deserialize<_iy4ss4r8.CollectionPlace>(data['data']);
+    }
+    if (dataClassName == 'CollectionWeather') {
+      return deserialize<_it987zet.CollectionWeather>(data['data']);
     }
     if (dataClassName == 'LedgerEntry') {
       return deserialize<_ivha9tke.LedgerEntry>(data['data']);

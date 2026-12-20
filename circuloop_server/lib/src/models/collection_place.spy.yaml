@@ -1,0 +1,8 @@
+class: CollectionPlace
+fields:
+  name: String
+  countryCode: String
+  latitude: double
+  longitude: double
+  source: String
+  isDummy: bool

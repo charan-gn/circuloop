@@ -1,0 +1,8 @@
+class: CollectionHoliday
+fields:
+  date: String
+  name: String
+  localName: String
+  countryCode: String
+  source: String
+  isDummy: bool

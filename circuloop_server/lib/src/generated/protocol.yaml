@@ -1,6 +1,10 @@
 actor:
   - register:
   - watchNotices:
+collectionReference:
+  - weather:
+  - searchPlaces:
+  - holidays:
 ledger:
   - submit:
   - submitBatch:
